@@ -59,12 +59,13 @@ def test_tipo_faltante_trae_pista_para_el_reintento():
     assert "limite" in msg and PISTA_TIPO["limite"] in msg
 
 
-def test_prompt_v3_de_casos_renderiza_y_es_el_mas_reciente():
-    assert prompts.versiones("qa_casos")[-1] == 3
+def test_prompt_v4_de_casos_renderiza_y_es_el_mas_reciente():
+    assert prompts.versiones("qa_casos")[-1] == 4
     p = prompts.cargar("qa_casos")
-    assert p.version == 3 and p.esquema is not None
+    assert p.version == 4 and p.esquema is not None
     _, usuario = p.render(analizar=json.dumps(ANALISIS), contexto="[doc:qa-03#0] límite diario", documentos="qa-03, qa-08")
     assert "COBERTURA POR REGLA" in usuario and "son: qa-03, qa-08." in usuario and '"id_caso": "CP-RF12-01"' in usuario
+    assert "entre 8 y 14 casos" in usuario and "hasta 20 palabras" in usuario      # v4: estilo compacto para bajar el costo
 
 
 def test_casos_y_revisar_reintentan_dos_veces():
@@ -171,3 +172,24 @@ def test_entonces_concreto_de_cinco_palabras_se_acepta():
               "entonces": "el cliente recibe el aviso en su bandeja" if i == 1 else "se rechaza", "regla_citada": "REG-RF24-01"}
              for i, t in enumerate(["positivo", "negativo", "limite"], start=1)]
     assert [e for e in casos_cubren_qa08({"casos": casos}, {"analizar": base}) if "verificable" in e] == []
+
+
+def test_prompt_v4_de_pytest_pide_estilo_compacto_y_su_codigo_pasa_el_validador():
+    from finnorte import etapa_pytest
+    assert prompts.versiones("qa_pytest")[-1] == 4
+    sistema, usuario = prompts.cargar("qa_pytest").render(casos="{}")
+    assert "UNA sola línea" in sistema and "Estilo compacto" in sistema
+    casos = [{"id_caso": "CP-RF12-01", "regla_citada": "REG-RF12-01", "tipo": "limite", "entonces": "se acepta"},
+             {"id_caso": "CP-RF12-02", "regla_citada": "REG-RF12-01", "tipo": "negativo", "entonces": "SUPUESTO: falta el mensaje"}]
+    codigo = (
+        "import pytest\nfrom decimal import Decimal\n\n@pytest.fixture\ndef sistema():\n"
+        "    pytest.skip(\"Conectar con el sistema bajo prueba\")\n\n"
+        "def test_cp_rf12_01(sistema):\n    \"\"\"CP-RF12-01 @RF12 limite REG-RF12-01\"\"\"\n    # Dado\n    monto = Decimal(\"50000.00\")\n"
+        "    # Cuando\n    resultado = sistema.ejecutar(\"transferir\", monto=monto)\n    # Entonces\n"
+        "    assert resultado[\"estado\"] == \"aceptada\"\n\n"
+        "def test_cp_rf12_02(sistema):\n    \"\"\"CP-RF12-02 @RF12 negativo REG-RF12-01 SUPUESTO\"\"\"\n    # Dado\n    # SUPUESTO\n"
+        "    # Cuando\n    resultado = sistema.ejecutar(\"transferir\", monto=Decimal(\"-1.00\"))\n    # Entonces\n"
+        "    assert resultado[\"estado\"] == \"rechazada\"\n")
+    datos = {"nombre_archivo": "test_rf12.py", "codigo_pytest": codigo}
+    errores = etapa_pytest.pytest_compila_y_cubre(datos, {"casos": {"casos": casos}})
+    assert errores == [], errores
