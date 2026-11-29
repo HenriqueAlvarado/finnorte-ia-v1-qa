@@ -40,6 +40,11 @@ jobs:
           ARGS="$CASOS --rep 2 --contrato contrato_calidad.yaml --salida bitacora/eval_ci.json"
           if [ -n "$SISTEMA" ]; then ARGS="$ARGS --sistema $SISTEMA"; fi
           PYTHONPATH=src python -m finnorte evaluar $ARGS
+      - name: Mostrar errores del sistema si el contrato falla
+        if: failure()
+        run: |
+          # El log solo trae las métricas; los mensajes de error (p. ej. HTTP 4xx del proveedor) están en el JSON.
+          python -c "import json; d=json.load(open('bitacora/eval_ci.json')); print(json.dumps(d.get('errores_sistema', []), indent=1, ensure_ascii=False)[:3000])" || true
       - name: Aviso sin secreto
         if: env.GEMINI_API_KEY == '' && env.GROQ_API_KEY == ''
         run: echo "::warning::Sin secreto de API configurado; se omitió la evaluación contra el contrato."
