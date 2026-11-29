@@ -70,7 +70,7 @@ def _validar_casos(salida, previas) -> list[str]:
 # qa_analizar v2, qa_casos v3, qa_revisar v2, qa_pytest v3.
 def _etapas(version: int | None = None) -> list[Etapa]:
     return [
-        Etapa("analizar", "qa_analizar", version=version, validar=validar_analizar),
+        Etapa("analizar", "qa_analizar", version=version, validar=validar_analizar, reintentos=2),
         # Av2: 2 reintentos (antes 1) en casos y revisar: en la evaluación real, 4 de 17 flujos normales se cayeron
         # en estas dos etapas por una omisión que el modelo sí corrigió cuando se le volvió a decir qué faltaba.
         Etapa("casos", "qa_casos", version=version, usa=["analizar"], validar=_validar_casos, reintentos=2),

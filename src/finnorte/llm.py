@@ -98,7 +98,9 @@ def _post(url: str, cfg: Config, **kw) -> tuple[dict, int]:
     agotada es la diaria, falla de inmediato."""
     ultimo = None
     for intento in range(1, cfg.reintentos + 2):
-        espera = (2 ** (intento - 1)) + random.random() * 0.3
+        # Espera 2, 4, 8, 16 s (+ jitter). Con 1, 2, 4 s un 503 «high demand» de Gemini seguía sin resolverse al
+        # último reintento y el caso terminaba en errores_sistema (3 de 91 llamadas en la evaluación real 5).
+        espera = (2 ** intento) + random.random() * 0.3
         try:
             # Timeout corto en el primer intento y más holgado en los siguientes: las llamadas normales tardan
             # 1-15 s, y una conexión colgada que esperaba 60 s (dos veces) daba casos de más de 120 s.

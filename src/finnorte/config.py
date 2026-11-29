@@ -78,7 +78,7 @@ class Config:
     groq_key: str = field(default_factory=lambda: os.getenv("GROQ_API_KEY", ""))
     ollama_url: str = field(default_factory=lambda: os.getenv("OLLAMA_URL", "http://localhost:11434"))
     timeout_s: float = float(os.getenv("LLM_TIMEOUT", "20"))   # por intento; crece 50 % en cada reintento
-    reintentos: int = int(os.getenv("LLM_RETRIES", "3"))
+    reintentos: int = int(os.getenv("LLM_RETRIES", "4"))
     espera_max_s: float = float(os.getenv("LLM_MAX_ESPERA", "30"))   # tope de espera ante un 429 (límite por minuto)
     dir_trazas: Path = RAIZ / "bitacora"
 

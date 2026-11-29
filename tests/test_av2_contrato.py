@@ -65,12 +65,12 @@ def test_prompt_v4_de_casos_renderiza_y_es_el_mas_reciente():
     assert p.version == 4 and p.esquema is not None
     _, usuario = p.render(analizar=json.dumps(ANALISIS), contexto="[doc:qa-03#0] límite diario", documentos="qa-03, qa-08")
     assert "COBERTURA POR REGLA" in usuario and "son: qa-03, qa-08." in usuario and '"id_caso": "CP-RF12-01"' in usuario
-    assert "entre 8 y 12 casos" in usuario and "hasta 15 palabras" in usuario and "cifra completa" in usuario      # v4: estilo compacto para bajar el costo
+    assert "entre 8 y 14 casos" in usuario and "hasta 20 palabras" in usuario and "cifra completa" in usuario      # v4: estilo compacto para bajar el costo
 
 
 def test_casos_y_revisar_reintentan_dos_veces():
     por_nombre = {e.nombre: e for e in variante._etapas()}
-    assert por_nombre["casos"].reintentos == 2 and por_nombre["revisar"].reintentos == 2
+    assert all(por_nombre[n].reintentos == 2 for n in ("analizar", "casos", "revisar"))
 
 
 def test_fuente_fuera_del_contexto_se_rechaza_para_que_el_reintento_la_corrija():
@@ -193,3 +193,9 @@ def test_prompt_v4_de_pytest_pide_estilo_compacto_y_su_codigo_pasa_el_validador(
     datos = {"nombre_archivo": "test_rf12.py", "codigo_pytest": codigo}
     errores = etapa_pytest.pytest_compila_y_cubre(datos, {"casos": {"casos": casos}})
     assert errores == [], errores
+
+
+def test_analizar_v3_pide_marcadores_para_datos_con_forma_de_pii():
+    assert prompts.versiones("qa_analizar")[-1] == 3
+    sistema, _ = prompts.cargar("qa_analizar").render(entrada="RF07 · Registro", contexto="")
+    assert "<CORREO_SINTETICO_1>" in sistema and "marcadores" in sistema

@@ -71,7 +71,7 @@ def test_429_sin_detalles_usa_la_espera_exponencial(simulado):
     cola, esperas, _ = simulado
     cola += [_Resp(429, {}), _Resp(200, {"ok": True})]
     llm._post("http://x", Config())
-    assert 1 <= esperas[0] < 2
+    assert 2 <= esperas[0] < 3
 
 
 def test_429_con_cabecera_retry_after(simulado):
@@ -85,7 +85,7 @@ def test_503_sigue_con_espera_exponencial(simulado):
     cola, esperas, _ = simulado
     cola += [_Resp(503, {}), _Resp(503, {}), _Resp(200, {"ok": True})]
     _, intentos = llm._post("http://x", Config())
-    assert intentos == 3 and 1 <= esperas[0] < 2 and 2 <= esperas[1] < 3
+    assert intentos == 3 and 2 <= esperas[0] < 3 and 4 <= esperas[1] < 5
 
 
 def test_timeout_corto_al_principio_y_creciente_en_los_reintentos(simulado):
@@ -103,3 +103,11 @@ def test_embeddings_gemini_reintenta_ante_503(simulado, monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "x")
     v = embeddings._gemini(["hola"])
     assert v.shape == (1, 2) and len(llamadas) == 2
+
+
+def test_503_persistente_se_reintenta_cuatro_veces_con_espera_creciente(simulado):
+    cola, esperas, llamadas = simulado
+    cola += [_Resp(503, {})] * 4 + [_Resp(200, {"ok": True})]
+    _, intentos = llm._post("http://x", Config())
+    assert intentos == 5 and len(esperas) == 4
+    assert [int(e) for e in esperas] == [2, 4, 8, 16]
