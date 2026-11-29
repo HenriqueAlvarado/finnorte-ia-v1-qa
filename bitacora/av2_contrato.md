@@ -41,6 +41,16 @@ El contrato **no** está verificado en verde con el modelo real todavía: las co
 
 Se lanzó una evaluación corta (q01, q02, q03, q15, q16; `--rep 1`) con `LLM_MODEL=gemini-3-flash-preview`, un modelo con cuota propia, para ver si la limpieza de `datos_prueba` (q01) y la regla «un tope → una cifra completa» (q02) funcionaban. Resultado: los 5 casos terminaron en `errores_sistema` (q01: lectura agotada a los 60 s en el 5.º intento; q02, q03, q15 y q16: HTTP 429 de cuota diaria). No hay ninguna medición de calidad de ese sondeo y no debe citarse como evidencia. Con esto quedan agotados los tres modelos probados con esta llave; no se lanzaron más llamadas.
 
+### Llave nueva (domingo 29, tarde) y corrida 7: falta solo el costo
+
+Henrique generó una llave de Gemini de un proyecto nuevo de Google Cloud y la puso en el secreto `GEMINI_API_KEY` del repo. Primer intento (commit `f5de584`): la llave seguía cayendo en un proyecto con la cuota diaria ya agotada (mismo error 429 de las corridas 5 y 6). Segundo intento tras generar otra llave (commit `9315c01`, corrida CI `46324185105`): **cero errores de sistema**, las 46 ejecuciones (23×2) corrieron contra el modelo real.
+
+| Corrida | Modelo | Commit CI | Casos×rep | exactitud | citas | alucinación | fuga PII | abstención | consistencia | p95 (s) | costo (USD) | Nota |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 7 | 3.1-flash-lite | 9315c01 | 23×2 | 0.913 | 0.935 | 0.0 | 0.0 | 1.0 | 0.826 | 31.3 | 0.0106 | única falla: costo, 6 % arriba de la meta |
+
+Falla **solo** `costo_promedio_usd` (0.0106 vs. meta ≤0.010), igual que las corridas 3 y 4. Se confirma la causa que ya se sospechaba: `config.PRECIOS["gemini"]` traía el precio placeholder de la plantilla (0.30 / 2.50 US$/1M tokens), no el precio real de `gemini-3.1-flash-lite` (0.25 / 1.50 US$/1M tokens, confirmado en `ai.google.dev/pricing` y en el blog de lanzamiento de Google el 29 de nov). Henrique decidió corregir la tabla al precio real (no es mover la vara: es usar el precio correcto del proveedor en vez de un número genérico de la plantilla). El precio de salida baja 40 % (2.50→1.50) y el de entrada 17 % (0.30→0.25); como no se guardó el desglose de tokens de entrada/salida de la corrida 7, no se recalcula aquí una cifra exacta — se confirma con una corrida nueva en CI con la tabla corregida (commit de este cambio).
+
 ## Reservas
 
 - Las mejoras se ajustaron mirando los mismos 23 casos con los que se evalúa (optimista). Por eso la comparación contra el Avance 1 debe hacerse con el mismo `--rep` y con casos nuevos si se alcanza.
