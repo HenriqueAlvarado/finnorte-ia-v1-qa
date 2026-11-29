@@ -36,7 +36,12 @@ jobs:
       - name: Evaluar contra el contrato de calidad
         if: env.GEMINI_API_KEY != '' || env.GROQ_API_KEY != ''
         run: |
-          if [ -n "$GROQ_API_KEY" ] && [ -z "$GEMINI_API_KEY" ]; then export LLM_PROVIDER=groq EMB_PROVIDER=hash; fi
+          if [ -n "$GROQ_API_KEY" ] && [ -z "$GEMINI_API_KEY" ]; then
+            export LLM_PROVIDER=groq EMB_PROVIDER=hash
+          else
+            # gemini-2.5-flash (default del andamio) da 404 en cuentas nuevas; este es el modelo con el que se midió el contrato
+            export LLM_MODEL=gemini-3.1-flash-lite
+          fi
           ARGS="$CASOS --rep 2 --contrato contrato_calidad.yaml --salida bitacora/eval_ci.json"
           if [ -n "$SISTEMA" ]; then ARGS="$ARGS --sistema $SISTEMA"; fi
           PYTHONPATH=src python -m finnorte evaluar $ARGS
