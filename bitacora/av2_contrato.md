@@ -37,6 +37,10 @@ La variante «agresiva» de `qa_casos.v4` (12 casos, 15 palabras, 2 SUPUESTO) ba
 
 El contrato **no** está verificado en verde con el modelo real todavía: las corridas válidas más recientes (3 y 4) cumplían todo menos costo (0.0110 y 0.01046) y p95 (45.6 s con el CI compitiendo por la misma llave). Los cambios 6 y 7 y el costo de `ea3072e` no se pudieron medir completos por la cuota. Siguiente paso: una llave de **otro proyecto de Google** (500 solicitudes/día/modelo nuevas), correr el CI una vez en la rama y fusionar a `main` solo si el job `contrato` queda en verde.
 
+### Sondeo del domingo 29 (09:51-10:01 UTC) — inválido
+
+Se lanzó una evaluación corta (q01, q02, q03, q15, q16; `--rep 1`) con `LLM_MODEL=gemini-3-flash-preview`, un modelo con cuota propia, para ver si la limpieza de `datos_prueba` (q01) y la regla «un tope → una cifra completa» (q02) funcionaban. Resultado: los 5 casos terminaron en `errores_sistema` (q01: lectura agotada a los 60 s en el 5.º intento; q02, q03, q15 y q16: HTTP 429 de cuota diaria). No hay ninguna medición de calidad de ese sondeo y no debe citarse como evidencia. Con esto quedan agotados los tres modelos probados con esta llave; no se lanzaron más llamadas.
+
 ## Reservas
 
 - Las mejoras se ajustaron mirando los mismos 23 casos con los que se evalúa (optimista). Por eso la comparación contra el Avance 1 debe hacerse con el mismo `--rep` y con casos nuevos si se alcanza.
