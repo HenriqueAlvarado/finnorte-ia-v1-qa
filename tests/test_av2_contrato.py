@@ -199,3 +199,47 @@ def test_analizar_v3_pide_marcadores_para_datos_con_forma_de_pii():
     assert prompts.versiones("qa_analizar")[-1] == 3
     sistema, _ = prompts.cargar("qa_analizar").render(entrada="RF07 · Registro", contexto="")
     assert "<CORREO_SINTETICO_1>" in sistema and "marcadores" in sistema
+
+
+# --- analizar: los datos con forma de PII en datos_prueba se cambian por marcadores en vez de rechazarse ----------
+
+def _analisis_con(datos_prueba):
+    return {"requisito_id": "RF07", "es_operacion_dinero": False,
+            "reglas_negocio": [{"id": "REG-RF07-01", "texto": "El correo debe ser único"}],
+            "datos_prueba": datos_prueba, "ambiguedades": []}
+
+
+def test_correo_de_ejemplo_en_datos_prueba_se_cambia_por_marcador_y_la_etapa_sigue(monkeypatch):
+    from finnorte import etapa_analizar, trazas
+    eventos = []
+    monkeypatch.setattr(trazas, "registrar", lambda tipo, **d: eventos.append((tipo, d)))
+    datos = _analisis_con(["correo nuevo: ana.prueba@example.com", "contraseña de 7 caracteres", "teléfono 55 1234 5678"])
+    assert etapa_analizar.validar_y_sanear_analizar(datos, {}) == []
+    todo = " ".join(datos["datos_prueba"])
+    assert "@" not in todo and "1234" not in todo and "<CORREO_1>" in todo and "<TELEFONO_1>" in todo
+    assert datos["datos_prueba"][1] == "contraseña de 7 caracteres"
+    assert eventos and eventos[0][0] == "saneo_datos_prueba" and eventos[0][1]["elementos"] == 2
+    assert "ana.prueba" not in json.dumps(eventos)                 # la bitácora nunca guarda el valor
+
+
+def test_datos_de_qa10_siguen_siendo_error_aunque_se_sanee():
+    from finnorte import etapa_analizar
+    datos = _analisis_con(["clienta Mariana Ortega Lugo", "correo ana@example.com"])
+    errores = etapa_analizar.validar_y_sanear_analizar(datos, {})
+    assert len(errores) == 1 and "datos_prueba[1]" in errores[0]    # el nombre real se rechaza; el correo ya es marcador
+    assert datos["datos_prueba"][1] == "correo <CORREO_1>"
+
+
+def test_sanear_no_toca_lo_que_no_es_pii_ni_estructuras_raras():
+    from finnorte import etapa_analizar
+    ok = _analisis_con(["monto 50,000.00 MXN", "5 intentos"])
+    assert etapa_analizar.sanear_datos_prueba(ok) == 0 and ok["datos_prueba"] == ["monto 50,000.00 MXN", "5 intentos"]
+    assert etapa_analizar.sanear_datos_prueba(None) == 0 and etapa_analizar.sanear_datos_prueba({"datos_prueba": "x"}) == 0
+    assert etapa_analizar.sanear_datos_prueba({"datos_prueba": [{"a": 1}, 7]}) == 0
+
+
+def test_la_variante_usa_el_validador_con_saneo_y_casos_pide_un_tope_por_nivel():
+    por_nombre = {e.nombre: e for e in variante._etapas()}
+    assert por_nombre["analizar"].validar.__name__ == "validar_y_sanear_analizar"
+    _, usuario = prompts.cargar("qa_casos").render(analizar="{}", contexto="x", documentos="qa-08")
+    assert "CADA tope" in usuario
