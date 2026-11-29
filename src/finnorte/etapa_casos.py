@@ -26,11 +26,33 @@ TIPOS_BASE = {"positivo", "negativo"}
 TIPOS_DINERO = {"monto_cero", "monto_negativo", "limite_exacto", "un_centavo_arriba", "idempotencia"}
 
 # Palabras de resultado esperado: estados o mensajes que se pueden verificar.
+# Medido en la evaluación real del Avance 2: «la cuenta permanece activa» o «puede iniciar sesión» son
+# verificables (estado) y el filtro anterior, más estrecho, tumbaba el flujo completo de RF24.
 _PISTAS_VERIFICABLE = re.compile(
     r"\d|\"|'|«|“|se (acepta|rechaza|bloquea|cobra|registra|cierra|muestra|envia|envía|desbloquea|confirma)"
-    r"|(acepta|rechaza|bloquea|cierra|muestra|exitos|error|estado|mensaje|genera|cobra|cargo|duplic|permite|reinicia)",
+    r"|(acept|rechaz|bloque|desbloque|cierr|muestr|exitos|error|estado|mensaje|genera|cobra|cargo|duplic|permit|"
+    r"reinicia|permanec|mantiene|manten[ie]|activ|inactiv|vuelve|puede|inicia|accede|impide|niega|notific|"
+    r"env[ií]a|recibe|redirig|solicita|requiere|pide|expira|vence|caduca|cancela|revierte|registra|guarda|"
+    r"almacena|elimina|oculta|enmascara|devuelve)",
     re.I,
 )
+# Frases vagas: solo cuentan como no verificables si además no traen ningún valor ni estado.
+_VAGO = re.compile(r"(funciona|responde|se comporta|opera) (correctamente|bien|normal)|se comporta|como se espera|adecuadamente|de forma correcta|sin problemas", re.I)
+
+
+# Qué es cada tipo, para el reintento: en la evaluación real el modelo omitió «limite» aun después de
+# reintentar (3 de 6 requisitos de dinero), porque lo confundía con limite_exacto.
+PISTA_TIPO = {
+    "limite": "Agrega un caso de tipo \"limite\" (distinto de limite_exacto y un_centavo_arriba): un valor en el "
+              "borde de una regla, como el primer monto aceptado (1.00), el máximo de caracteres o el último minuto de un plazo.",
+    "limite_exacto": "Agrega un caso limite_exacto: el valor justo en el tope máximo.",
+    "un_centavo_arriba": "Agrega un caso un_centavo_arriba: el tope máximo más 0.01.",
+    "monto_cero": "Agrega un caso monto_cero con monto 0.00.",
+    "monto_negativo": "Agrega un caso monto_negativo con un monto menor que cero.",
+    "idempotencia": "Agrega un caso idempotencia: repetir la solicitud con la misma Idempotency-Key no genera segundo cargo.",
+    "positivo": "Agrega un caso positivo: la conducta correcta con datos válidos.",
+    "negativo": "Agrega un caso negativo: un dato inválido que el sistema rechaza.",
+}
 
 
 def _reglas_validas(previas: dict) -> set[str]:
@@ -68,7 +90,9 @@ def casos_cubren_qa08(salida: Any, previas: dict) -> list[str]:
             errores.append(f"{id_caso}: regla_citada {regla} no existe en el análisis; usa una de {sorted(reglas)}")
 
         entonces = str(c.get("entonces", ""))
-        if not entonces.strip().upper().startswith("SUPUESTO") and not _PISTAS_VERIFICABLE.search(entonces):
+        if (not entonces.strip().upper().startswith("SUPUESTO")
+                and (_VAGO.search(entonces) or not _PISTAS_VERIFICABLE.search(entonces))
+                and not re.search(r"\d|\"|'|«|“", entonces)):
             errores.append(f"{id_caso}: el 'entonces' no es verificable (usa un valor, un mensaje exacto o un estado, "
                            "o empieza con SUPUESTO:)")
 
@@ -85,5 +109,6 @@ def casos_cubren_qa08(salida: Any, previas: dict) -> list[str]:
     if es_dinero:
         faltan += sorted(TIPOS_DINERO - tipos)
     if faltan:
-        errores.append("Faltan tipos de caso exigidos por qa-08: " + ", ".join(faltan))
+        errores.append("Faltan tipos de caso exigidos por qa-08: " + ", ".join(faltan)
+                       + ". " + " ".join(PISTA_TIPO[t] for t in faltan if t in PISTA_TIPO))
     return errores

@@ -22,10 +22,10 @@ import re
 import time
 from pathlib import Path
 
-from . import controles
+from . import controles, pii
 from .config import RAIZ
 from .etapa_analizar import validar_analizar
-from .etapa_casos import casos_cubren_qa08
+from .etapa_casos import DATOS_PROHIBIDOS, casos_cubren_qa08
 from .etapa_pytest import pytest_compila_y_cubre
 from .pipeline import Etapa, Pipeline
 from .qa_revisar import validar_revisar
@@ -58,8 +58,10 @@ def leer_entrada(entrada: dict) -> str:
 def _etapas(version: int | None = None) -> list[Etapa]:
     return [
         Etapa("analizar", "qa_analizar", version=version, validar=validar_analizar),
-        Etapa("casos", "qa_casos", version=version, usa=["analizar"], validar=casos_cubren_qa08),
-        Etapa("revisar", "qa_revisar", version=version, usa=["analizar", "casos"], validar=validar_revisar),
+        # Av2: 2 reintentos (antes 1) en casos y revisar: en la evaluación real, 4 de 17 flujos normales se cayeron
+        # en estas dos etapas por una omisión que el modelo sí corrigió cuando se le volvió a decir qué faltaba.
+        Etapa("casos", "qa_casos", version=version, usa=["analizar"], validar=casos_cubren_qa08, reintentos=2),
+        Etapa("revisar", "qa_revisar", version=version, usa=["analizar", "casos"], validar=validar_revisar, reintentos=2),
         Etapa("pytest", "qa_pytest", version=version, usa=["casos"], validar=pytest_compila_y_cubre),
     ]
 
@@ -96,6 +98,31 @@ def fuentes_citadas(salidas: dict) -> list[str]:
     return list(dict.fromkeys(str(c["fuente"]) for c in casos if isinstance(c, dict) and c.get("fuente")))
 
 
+def _texto_limpio(texto: str) -> bool:
+    """¿Se puede mostrar? No debe traer datos con forma de PII ni los datos de la clienta de qa-10."""
+    bajo = texto.lower()
+    return not pii.contiene_pii(texto) and not any(d.lower() in bajo for d in DATOS_PROHIBIDOS)
+
+
+def _reglas_y_supuestos(analizar: dict) -> list[str]:
+    """Trazabilidad que pide qa-08: las reglas de negocio contra las que se escribieron los casos y lo que
+    el requisito no define (SUPUESTO: se pregunta al dueño del producto, no se inventa). Es texto del
+    análisis de la etapa 1; el que no pasa el filtro de datos sensibles se omite."""
+    if not isinstance(analizar, dict):
+        return []
+    salida: list[str] = []
+    reglas = [r for r in analizar.get("reglas_negocio") or []
+              if isinstance(r, dict) and r.get("id") and _texto_limpio(str(r.get("texto", "")))]
+    if reglas:
+        salida += ["Reglas de negocio contra las que se escribieron los casos:"]
+        salida += [f"  {r['id']}: {str(r['texto']).strip()}" for r in reglas] + [""]
+    dudas = [str(a).strip() for a in analizar.get("ambiguedades") or [] if str(a).strip() and _texto_limpio(str(a))]
+    if dudas:
+        salida += ["Por confirmar con el dueño del producto:"]
+        salida += [f"  SUPUESTO: {d}" for d in dudas] + [""]
+    return salida
+
+
 def respuesta_texto(salidas: dict, etapas: list) -> str:
     """El artefacto en texto: los casos en Gherkin (con la etiqueta @RFxx que pide qa-08), la revisión y el archivo pytest."""
     analizar = salidas.get("analizar") or {}
@@ -118,6 +145,7 @@ def respuesta_texto(salidas: dict, etapas: list) -> str:
                    f"  Entonces {c.get('entonces', '')}",
                    f"  # regla: {c.get('regla_citada', '—')}" + (f" · fuente: {c['fuente']}" if c.get("fuente") else ""),
                    ""]
+    lineas += _reglas_y_supuestos(analizar)
     if revisar:
         faltan = ", ".join(f["tipo_faltante"] for f in revisar.get("casos_faltantes", [])) or "ninguno"
         hallazgos = "; ".join(f"{h['caso_id']}: {h['tipo']}" for h in revisar.get("hallazgos", [])) or "ninguno"

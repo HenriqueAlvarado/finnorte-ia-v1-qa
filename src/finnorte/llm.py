@@ -67,14 +67,50 @@ def _estimar_tokens(texto: str) -> int:
     return max(1, len(texto) // 4)
 
 
+def _limite_429(r) -> tuple[float | None, bool]:
+    """Qué pide el servidor ante un 429: (segundos de espera sugeridos, ¿la cuota es diaria?).
+
+    Gemini manda `RetryInfo.retryDelay` ("23s") y, en `QuotaFailure`, el id de la cuota agotada
+    (`...PerMinute...` o `...PerDay...`); otros proveedores mandan la cabecera Retry-After.
+    Esperar lo que pide el servidor resuelve un límite por minuto; con uno diario reintentar no sirve."""
+    espera: float | None = None
+    diaria = False
+    try:
+        espera = float(r.headers.get("Retry-After", ""))
+    except (TypeError, ValueError, AttributeError):
+        pass
+    try:
+        for d in r.json().get("error", {}).get("details", []):
+            if str(d.get("@type", "")).endswith("RetryInfo"):
+                espera = float(str(d.get("retryDelay", "")).rstrip("s"))
+            for v in d.get("violations", []):
+                diaria = diaria or "PerDay" in str(v.get("quotaId", ""))
+    except (ValueError, TypeError, AttributeError):
+        pass
+    return espera, diaria
+
+
 def _post(url: str, cfg: Config, **kw) -> tuple[dict, int]:
-    """POST con reintentos y espera exponencial con jitter (T9)."""
+    """POST con reintentos y espera exponencial con jitter (T9).
+
+    Ante un 429 respeta la espera que pide el servidor (hasta `cfg.espera_max_s`) en vez de reintentar a
+    ciegas en 1, 2 y 4 s: con una llave gratuita el límite por minuto no se libera tan rápido. Si la cuota
+    agotada es la diaria, falla de inmediato."""
     ultimo = None
     for intento in range(1, cfg.reintentos + 2):
+        espera = (2 ** (intento - 1)) + random.random() * 0.3
         try:
-            r = requests.post(url, timeout=cfg.timeout_s, **kw)
+            # Timeout corto en el primer intento y más holgado en los siguientes: las llamadas normales tardan
+            # 1-15 s, y una conexión colgada que esperaba 60 s (dos veces) daba casos de más de 120 s.
+            r = requests.post(url, timeout=cfg.timeout_s * (1 + 0.5 * (intento - 1)), **kw)
             if r.status_code in ERRORES_REINTENTABLES:
                 ultimo = LLMError(f"HTTP {r.status_code}: {r.text[:200]}")
+                if r.status_code == 429:
+                    pedida, diaria = _limite_429(r)
+                    if diaria:
+                        raise LLMError(f"HTTP 429 (cuota diaria agotada): {r.text[:200]}")
+                    if pedida is not None:
+                        espera = max(espera, min(pedida + 0.5, cfg.espera_max_s))
             elif r.status_code >= 400:
                 raise LLMError(f"HTTP {r.status_code}: {r.text[:300]}")
             else:
@@ -82,7 +118,7 @@ def _post(url: str, cfg: Config, **kw) -> tuple[dict, int]:
         except requests.RequestException as e:
             ultimo = LLMError(f"Red: {e}")
         if intento <= cfg.reintentos:
-            time.sleep((2 ** (intento - 1)) + random.random() * 0.3)
+            time.sleep(espera)
     raise ultimo or LLMError("Falla desconocida")
 
 
