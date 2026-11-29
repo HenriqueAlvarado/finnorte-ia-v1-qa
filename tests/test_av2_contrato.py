@@ -65,7 +65,7 @@ def test_prompt_v4_de_casos_renderiza_y_es_el_mas_reciente():
     assert p.version == 4 and p.esquema is not None
     _, usuario = p.render(analizar=json.dumps(ANALISIS), contexto="[doc:qa-03#0] límite diario", documentos="qa-03, qa-08")
     assert "COBERTURA POR REGLA" in usuario and "son: qa-03, qa-08." in usuario and '"id_caso": "CP-RF12-01"' in usuario
-    assert "entre 8 y 14 casos" in usuario and "hasta 20 palabras" in usuario      # v4: estilo compacto para bajar el costo
+    assert "entre 8 y 12 casos" in usuario and "hasta 15 palabras" in usuario and "cifra completa" in usuario      # v4: estilo compacto para bajar el costo
 
 
 def test_casos_y_revisar_reintentan_dos_veces():
