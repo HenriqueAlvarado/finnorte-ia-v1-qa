@@ -63,10 +63,111 @@ def test_prompt_v3_de_casos_renderiza_y_es_el_mas_reciente():
     assert prompts.versiones("qa_casos")[-1] == 3
     p = prompts.cargar("qa_casos")
     assert p.version == 3 and p.esquema is not None
-    _, usuario = p.render(analizar=json.dumps(ANALISIS), contexto="[doc:qa-03] límite diario")
-    assert "COBERTURA POR REGLA" in usuario and "qa-08" in usuario and '"id_caso": "CP-RF12-01"' in usuario
+    _, usuario = p.render(analizar=json.dumps(ANALISIS), contexto="[doc:qa-03#0] límite diario", documentos="qa-03, qa-08")
+    assert "COBERTURA POR REGLA" in usuario and "son: qa-03, qa-08." in usuario and '"id_caso": "CP-RF12-01"' in usuario
 
 
 def test_casos_y_revisar_reintentan_dos_veces():
     por_nombre = {e.nombre: e for e in variante._etapas()}
     assert por_nombre["casos"].reintentos == 2 and por_nombre["revisar"].reintentos == 2
+
+
+def test_fuente_fuera_del_contexto_se_rechaza_para_que_el_reintento_la_corrija():
+    from finnorte.etapa_casos import fuentes_en_contexto
+    casos = {"casos": [{"id_caso": "CP-RF12-01", "fuente": "qa-08"}, {"id_caso": "CP-RF12-02", "fuente": "qa-02"},
+                       {"id_caso": "CP-RF12-03"}]}
+    errores = fuentes_en_contexto(casos, ["qa-02"])
+    assert len(errores) == 1 and "CP-RF12-01" in errores[0] and "qa-08" in errores[0] and "qa-02" in errores[0]
+    assert fuentes_en_contexto(casos, ["qa-02", "qa-08"]) == []
+
+
+def test_validador_de_casos_usa_los_documentos_de_la_consulta_en_curso():
+    casos = {"casos": [{"id_caso": f"CP-RF07-0{i}", "titulo": "titulo", "tipo": t, "dado": "un usuario", "cuando": "se registra",
+                        "entonces": "se rechaza el registro", "regla_citada": "REG-RF07-01", "fuente": "qa-08"}
+                       for i, t in enumerate(["positivo", "negativo", "limite"], start=1)]}
+    previas = {"analizar": {"requisito_id": "RF07", "es_operacion_dinero": False,
+                            "reglas_negocio": [{"id": "REG-RF07-01", "texto": "x"}]}}
+    assert variante._validar_casos(casos, previas) == []                      # sin contexto conocido no se valida
+    token = variante._DOCS_CONTEXTO.set(["qa-01"])
+    try:
+        assert any("qa-08" in e for e in variante._validar_casos(casos, previas))
+    finally:
+        variante._DOCS_CONTEXTO.reset(token)
+    assert variante._DOCS_CONTEXTO.get() is None
+
+
+def test_la_guia_qa08_se_fija_en_el_contexto_sin_duplicarse(monkeypatch):
+    from finnorte.retrieval import Fragmento, Resultado
+    f = lambda id_, clas="interna": Resultado(Fragmento(id_, id_.split("#")[0], "t", "texto", {"clasificacion": clas}), 0.8)
+
+    class _Idx:
+        fragmentos = [f("qa-08#0").fragmento, f("qa-02#0").fragmento]
+
+    monkeypatch.setattr(variante, "indice", lambda: _Idx())
+    con = variante._con_guia([f("qa-02#0")])
+    assert [r.fragmento.id for r in con] == ["qa-02#0", "qa-08#0"]
+    assert variante._con_guia(con) == con                                     # ya está: no se agrega otra vez
+
+
+# --- revisar: el código corrige lo que calcula (conteos, faltantes, cumple_qa08) -----------------------------
+
+def _revisar_fixture():
+    from tests.test_qa_revisar_validar import ANALIZAR as AN, CASOS as CS, salida
+    import copy
+    return AN, CS, salida, copy
+
+
+def test_revisar_repara_conteos_faltantes_y_cumple_sin_reintentar(monkeypatch):
+    from finnorte import qa_revisar, trazas
+    AN, CS, salida, copy = _revisar_fixture()
+    eventos = []
+    monkeypatch.setattr(trazas, "registrar", lambda tipo, **d: eventos.append((tipo, d)))
+    sin_limite = {"casos": [c for c in CS["casos"] if c["tipo"] != "limite"]}
+    # El modelo se equivoca en tres cosas a la vez: cuenta 3 positivos, dice que no falta nada y que cumple.
+    datos = salida(cobertura={"positivo": 3, "limite": 1}, faltantes=[], cumple=True)
+    errores = qa_revisar.validar_y_reparar_revisar(datos, {"analizar": copy.deepcopy(AN), "casos": copy.deepcopy(sin_limite)})
+    assert errores == []
+    assert datos["cobertura_tipos"]["positivo"] == 2 and datos["cobertura_tipos"]["limite"] == 0
+    assert datos["casos_faltantes"] == [{"requisito": "RF12", "tipo_faltante": "limite"}]
+    assert datos["cumple_qa08"] is False
+    assert eventos and eventos[0][0] == "reparo_revisar"
+
+
+def test_revisar_quita_faltantes_que_si_estan_cubiertos():
+    from finnorte import qa_revisar
+    AN, CS, salida, copy = _revisar_fixture()
+    datos = salida(faltantes=[{"requisito": "RF12", "tipo_faltante": "limite"}], cumple=False)
+    assert qa_revisar.validar_y_reparar_revisar(datos, {"analizar": copy.deepcopy(AN), "casos": copy.deepcopy(CS)}) == []
+    assert datos["casos_faltantes"] == [] and datos["cumple_qa08"] is True
+
+
+def test_revisar_no_repara_datos_sensibles_ni_hallazgos_inventados():
+    """Lo que es juicio o dato sensible sigue siendo error (y se reintenta): la reparación no esconde fugas."""
+    from finnorte import qa_revisar
+    AN, CS, salida, copy = _revisar_fixture()
+    mal = salida(hallazgos=[{"caso_id": "CP-RF12-99", "tipo": "vago", "detalle": "vago: x"}])
+    errores = qa_revisar.validar_y_reparar_revisar(mal, {"analizar": copy.deepcopy(AN), "casos": copy.deepcopy(CS)})
+    assert any("no corresponde a ningún caso" in e for e in errores)
+    clabe = "646180" + "1" * 12
+    fuga = salida()
+    fuga["hallazgos"] = [{"caso_id": "CP-RF12-01", "tipo": "vago", "detalle": f"vago: {clabe}"}]
+    errores = qa_revisar.validar_y_reparar_revisar(fuga, {"analizar": copy.deepcopy(AN), "casos": copy.deepcopy(CS)})
+    assert any("forma de" in e for e in errores)
+
+
+def test_revisar_coherente_queda_igual():
+    from finnorte import qa_revisar
+    AN, CS, salida, copy = _revisar_fixture()
+    datos = salida()
+    antes = copy.deepcopy(datos)
+    assert qa_revisar.validar_y_reparar_revisar(datos, {"analizar": copy.deepcopy(AN), "casos": copy.deepcopy(CS)}) == []
+    assert datos == antes
+
+
+def test_entonces_concreto_de_cinco_palabras_se_acepta():
+    base = {"requisito_id": "RF24", "es_operacion_dinero": False,
+            "reglas_negocio": [{"id": "REG-RF24-01", "texto": "x"}]}
+    casos = [{"id_caso": f"CP-RF24-0{i}", "titulo": "titulo", "tipo": t, "dado": "una cuenta", "cuando": "intenta entrar",
+              "entonces": "el cliente recibe el aviso en su bandeja" if i == 1 else "se rechaza", "regla_citada": "REG-RF24-01"}
+             for i, t in enumerate(["positivo", "negativo", "limite"], start=1)]
+    assert [e for e in casos_cubren_qa08({"casos": casos}, {"analizar": base}) if "verificable" in e] == []

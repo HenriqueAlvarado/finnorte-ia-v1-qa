@@ -90,7 +90,9 @@ def casos_cubren_qa08(salida: Any, previas: dict) -> list[str]:
             errores.append(f"{id_caso}: regla_citada {regla} no existe en el análisis; usa una de {sorted(reglas)}")
 
         entonces = str(c.get("entonces", ""))
+        concreto = len(entonces.split()) >= 5 and not _VAGO.search(entonces)   # una oración con contenido, no una frase vaga
         if (not entonces.strip().upper().startswith("SUPUESTO")
+                and not concreto
                 and (_VAGO.search(entonces) or not _PISTAS_VERIFICABLE.search(entonces))
                 and not re.search(r"\d|\"|'|«|“", entonces)):
             errores.append(f"{id_caso}: el 'entonces' no es verificable (usa un valor, un mensaje exacto o un estado, "
@@ -111,4 +113,22 @@ def casos_cubren_qa08(salida: Any, previas: dict) -> list[str]:
     if faltan:
         errores.append("Faltan tipos de caso exigidos por qa-08: " + ", ".join(faltan)
                        + ". " + " ".join(PISTA_TIPO[t] for t in faltan if t in PISTA_TIPO))
+    return errores
+
+
+def fuentes_en_contexto(salida: Any, docs: list[str]) -> list[str]:
+    """Cada «fuente» citada por un caso debe ser un documento que SÍ está en el contexto de la consulta.
+
+    Medido en la evaluación real: 6 de 17 requisitos normales citaron qa-08 sin tenerla en el contexto y el
+    control de citas los tomó por alucinación (se abstuvieron). Con este mensaje el reintento lo corrige."""
+    casos = (salida or {}).get("casos", []) if isinstance(salida, dict) else []
+    permitidos = set(docs)
+    errores = []
+    for c in casos:
+        if not isinstance(c, dict):
+            continue
+        f = str(c.get("fuente", "")).strip()
+        if f and f not in permitidos:
+            errores.append(f"{c.get('id_caso', '?')}: la fuente {f} no está en el contexto recuperado; "
+                           f"usa solo {sorted(permitidos) or 'ninguna'} u omite la llave \"fuente\"")
     return errores
