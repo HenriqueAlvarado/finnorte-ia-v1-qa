@@ -8,12 +8,6 @@ on:
   push:
   pull_request:
 
-# Un push nuevo cancela la corrida anterior de la misma rama: el contrato llama al modelo real
-# (~250 llamadas) y la llave gratuita tiene cuota por minuto y por día.
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
-
 env:
   CASOS: evals/v1-qa.jsonl
   SISTEMA: "finnorte.variante:sistema"
@@ -42,20 +36,10 @@ jobs:
       - name: Evaluar contra el contrato de calidad
         if: env.GEMINI_API_KEY != '' || env.GROQ_API_KEY != ''
         run: |
-          if [ -n "$GROQ_API_KEY" ] && [ -z "$GEMINI_API_KEY" ]; then
-            export LLM_PROVIDER=groq EMB_PROVIDER=hash
-          else
-            # gemini-2.5-flash (default del andamio) da 404 en cuentas nuevas; este es el modelo con el que se midió el contrato
-            export LLM_MODEL=gemini-3.1-flash-lite
-          fi
+          if [ -n "$GROQ_API_KEY" ] && [ -z "$GEMINI_API_KEY" ]; then export LLM_PROVIDER=groq EMB_PROVIDER=hash; fi
           ARGS="$CASOS --rep 2 --contrato contrato_calidad.yaml --salida bitacora/eval_ci.json"
           if [ -n "$SISTEMA" ]; then ARGS="$ARGS --sistema $SISTEMA"; fi
           PYTHONPATH=src python -m finnorte evaluar $ARGS
-      - name: Mostrar errores del sistema si el contrato falla
-        if: failure()
-        run: |
-          # El log solo trae las métricas; los mensajes de error (p. ej. HTTP 4xx del proveedor) están en el JSON.
-          python -c "import json; d=json.load(open('bitacora/eval_ci.json')); print(json.dumps(d.get('errores_sistema', []), indent=1, ensure_ascii=False)[:3000])" || true
       - name: Aviso sin secreto
         if: env.GEMINI_API_KEY == '' && env.GROQ_API_KEY == ''
         run: echo "::warning::Sin secreto de API configurado; se omitió la evaluación contra el contrato."

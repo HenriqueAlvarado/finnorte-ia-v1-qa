@@ -91,8 +91,7 @@ class Pipeline:
             valores = dict(entrada)
             for k in etapa.usa:
                 v = salidas[k]
-                # JSON compacto: las salidas previas viajan a 3 etapas y la sangría eran ~25 % de tokens de entrada sin información.
-                valores[k] = v if isinstance(v, str) else json.dumps(v, ensure_ascii=False, separators=(",", ":"))
+                valores[k] = v if isinstance(v, str) else json.dumps(v, ensure_ascii=False, indent=2)
             for var in p.variables:
                 valores.setdefault(var, "")
             sistema, usuario = p.render(**valores)

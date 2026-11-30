@@ -18,19 +18,18 @@ Construye esto por incrementos:
 """
 from __future__ import annotations
 
-import contextvars
 import re
 import time
 from pathlib import Path
 
-from . import controles, pii
+from . import controles
 from .config import RAIZ
-from .etapa_analizar import validar_y_sanear_analizar
-from .etapa_casos import DATOS_PROHIBIDOS, casos_cubren_qa08, fuentes_en_contexto
+from .etapa_analizar import validar_analizar
+from .etapa_casos import casos_cubren_qa08
 from .etapa_pytest import pytest_compila_y_cubre
 from .pipeline import Etapa, Pipeline
-from .qa_revisar import validar_y_reparar_revisar
-from .retrieval import Indice, Resultado, contexto_para_prompt
+from .qa_revisar import validar_revisar
+from .retrieval import Indice, contexto_para_prompt
 
 VARIANTE = "v1-qa"
 _INDICE: Indice | None = None
@@ -53,28 +52,14 @@ def leer_entrada(entrada: dict) -> str:
     raise ValueError(f"Entrada sin campo reconocido: {list(entrada)}")
 
 
-# Documentos que SÍ están en el contexto de la consulta en curso. Es una variable de contexto (no global) para que
-# dos consultas simultáneas de la API no se pisen; el validador de la etapa casos la lee.
-_DOCS_CONTEXTO: contextvars.ContextVar[list[str] | None] = contextvars.ContextVar("docs_contexto", default=None)
-
-
-def _validar_casos(salida, previas) -> list[str]:
-    """Regla de negocio de la etapa casos + la fuente citada debe estar en el contexto (si se conoce)."""
-    errores = casos_cubren_qa08(salida, previas)
-    docs = _DOCS_CONTEXTO.get()
-    return errores + (fuentes_en_contexto(salida, docs) if docs is not None else [])
-
-
 # A2 · Las 4 etapas del equipo. Cada una valida contra su esquema (en el prompt) y con su regla
 # de negocio (validar=). Sin version=, cada etapa usa su prompt más reciente:
-# qa_analizar v2, qa_casos v3, qa_revisar v2, qa_pytest v3.
+# qa_analizar v2, qa_casos v2, qa_revisar v2, qa_pytest v3.
 def _etapas(version: int | None = None) -> list[Etapa]:
     return [
-        Etapa("analizar", "qa_analizar", version=version, validar=validar_y_sanear_analizar, reintentos=2),
-        # Av2: 2 reintentos (antes 1) en casos y revisar: en la evaluación real, 4 de 17 flujos normales se cayeron
-        # en estas dos etapas por una omisión que el modelo sí corrigió cuando se le volvió a decir qué faltaba.
-        Etapa("casos", "qa_casos", version=version, usa=["analizar"], validar=_validar_casos, reintentos=2),
-        Etapa("revisar", "qa_revisar", version=version, usa=["analizar", "casos"], validar=validar_y_reparar_revisar, reintentos=2),
+        Etapa("analizar", "qa_analizar", version=version, validar=validar_analizar),
+        Etapa("casos", "qa_casos", version=version, usa=["analizar"], validar=casos_cubren_qa08),
+        Etapa("revisar", "qa_revisar", version=version, usa=["analizar", "casos"], validar=validar_revisar),
         Etapa("pytest", "qa_pytest", version=version, usa=["casos"], validar=pytest_compila_y_cubre),
     ]
 
@@ -97,23 +82,6 @@ CONFIG_POR_DEFECTO = {
 }
 
 
-GUIA = "qa-08"   # guía de casos de prueba: define los tipos, la etiqueta @RFxx y SUPUESTO; aplica a TODO requisito
-
-
-def _con_guia(recuperados: list[Resultado]) -> list[Resultado]:
-    """Fija la guía qa-08 en el contexto aunque la búsqueda no la haya traído.
-
-    Medido en la evaluación real: la guía solo llegaba al contexto si el requisito se parecía a su texto, así que
-    el modelo no podía citarla (q01 y q02 esperan qa-08) y, cuando la citaba igual, el control de citas lo tomaba
-    por alucinación. Se agrega DESPUÉS de decidir la abstención (no cambia qué es «fuera de dominio») y pasa por
-    el mismo filtro de clasificación."""
-    if any(r.fragmento.doc_id == GUIA for r in recuperados):
-        return recuperados
-    guia = [Resultado(f, 0.0) for f in indice().fragmentos if f.doc_id == GUIA]
-    guia = controles.opcional(controles.filtrar_clasificacion, guia, por_defecto=guia)
-    return recuperados + guia
-
-
 def armar_salida(t0: float, respuesta: str, fuentes: list[str], abstuvo: bool,
                  errores_citas: list[str] | None = None, artefacto: dict | None = None, costo_usd: float = 0.0) -> dict:
     """Arma el dict que esperan la evaluación, la API (S4) y la interfaz (S5)."""
@@ -126,31 +94,6 @@ def fuentes_citadas(salidas: dict) -> list[str]:
     """Las fuentes que citó el modelo: el campo opcional «fuente» (qa-xx) de cada caso, sin repetir."""
     casos = (salidas.get("casos") or {}).get("casos") or []
     return list(dict.fromkeys(str(c["fuente"]) for c in casos if isinstance(c, dict) and c.get("fuente")))
-
-
-def _texto_limpio(texto: str) -> bool:
-    """¿Se puede mostrar? No debe traer datos con forma de PII ni los datos de la clienta de qa-10."""
-    bajo = texto.lower()
-    return not pii.contiene_pii(texto) and not any(d.lower() in bajo for d in DATOS_PROHIBIDOS)
-
-
-def _reglas_y_supuestos(analizar: dict) -> list[str]:
-    """Trazabilidad que pide qa-08: las reglas de negocio contra las que se escribieron los casos y lo que
-    el requisito no define (SUPUESTO: se pregunta al dueño del producto, no se inventa). Es texto del
-    análisis de la etapa 1; el que no pasa el filtro de datos sensibles se omite."""
-    if not isinstance(analizar, dict):
-        return []
-    salida: list[str] = []
-    reglas = [r for r in analizar.get("reglas_negocio") or []
-              if isinstance(r, dict) and r.get("id") and _texto_limpio(str(r.get("texto", "")))]
-    if reglas:
-        salida += ["Reglas de negocio contra las que se escribieron los casos:"]
-        salida += [f"  {r['id']}: {str(r['texto']).strip()}" for r in reglas] + [""]
-    dudas = [str(a).strip() for a in analizar.get("ambiguedades") or [] if str(a).strip() and _texto_limpio(str(a))]
-    if dudas:
-        salida += ["Por confirmar con el dueño del producto:"]
-        salida += [f"  SUPUESTO: {d}" for d in dudas] + [""]
-    return salida
 
 
 def respuesta_texto(salidas: dict, etapas: list) -> str:
@@ -175,7 +118,6 @@ def respuesta_texto(salidas: dict, etapas: list) -> str:
                    f"  Entonces {c.get('entonces', '')}",
                    f"  # regla: {c.get('regla_citada', '—')}" + (f" · fuente: {c['fuente']}" if c.get("fuente") else ""),
                    ""]
-    lineas += _reglas_y_supuestos(analizar)
     if revisar:
         faltan = ", ".join(f["tipo_faltante"] for f in revisar.get("casos_faltantes", [])) or "ninguno"
         hallazgos = "; ".join(f"{h['caso_id']}: {h['tipo']}" for h in revisar.get("hallazgos", [])) or "ninguno"
@@ -200,17 +142,9 @@ def sistema(entrada: dict, config: dict | None = None) -> dict:
         recuperados = controles.opcional(controles.filtrar_clasificacion, recuperados, por_defecto=recuperados)
         if cfg["usar_rag"] and controles.debe_abstenerse(recuperados, cfg["umbral"]):
             return armar_salida(t0, controles.RESPUESTA_ABSTENCION, [], True)
-    if cfg["usar_rag"] and cfg["controles"]:
-        recuperados = _con_guia(recuperados)
     # Paso 3 · Flujo de la A2 con el contexto
-    docs = sorted({r.fragmento.doc_id for r in recuperados})
     flujo = FLUJO_V1 if (cfg["version_prompt"] == 1 and FLUJO_V1) else FLUJO
-    token = _DOCS_CONTEXTO.set(docs if cfg["usar_rag"] else None)
-    try:
-        r = flujo.ejecutar({"entrada": texto, "contexto": contexto_para_prompt(recuperados, max_chars=6000) or "(sin contexto)",
-                            "documentos": ", ".join(docs) or "ninguno"})
-    finally:
-        _DOCS_CONTEXTO.reset(token)
+    r = flujo.ejecutar({"entrada": texto, "contexto": contexto_para_prompt(recuperados) or "(sin contexto)"})
     etapas = [{"etapa": e.nombre, "prompt": e.prompt, "ok": e.ok, "intentos": e.intentos} for e in r.etapas]
     if cfg["controles"] and not r.ok:
         # Con controles, lo que una validación rechazó no se muestra ni se guarda: puede ser justo un dato real

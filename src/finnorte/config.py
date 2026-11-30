@@ -43,16 +43,11 @@ EMB_POR_DEFECTO = {
     "hash": "hash-512",
 }
 
-# Precios en US$ por millón de tokens (entrada, salida): es la base del cálculo de costo de tu
-# contrato de calidad. Verifica la página de precios vigente de tu proveedor antes de confiar en esta
-# tabla.
-# gemini: precio real de gemini-3.1-flash-lite (texto), confirmado en ai.google.dev/pricing y en el
-# blog de lanzamiento de Google (blog.google/.../gemini-3-1-flash-lite): US$0.25/1M entrada,
-# US$1.50/1M salida. El valor anterior (0.30, 2.50) era el placeholder genérico de la plantilla, no
-# el precio real del modelo — con el placeholder el costo medido salía ~6% arriba de la meta del
-# contrato (0.0106 vs. 0.010) en las corridas con el modelo real; con el precio real baja ~35%.
+# Precios ILUSTRATIVOS en US$ por millón de tokens (entrada, salida).
+# Verifica la página de precios vigente de tu proveedor y actualiza esta tabla:
+# es la base del cálculo de costo de tu contrato de calidad.
 PRECIOS = {
-    "gemini": (0.25, 1.50),
+    "gemini": (0.30, 2.50),
     "groq": (0.59, 0.79),
     "ollama": (0.0, 0.0),
     "fake": (0.0, 0.0),
@@ -82,9 +77,8 @@ class Config:
     gemini_key: str = field(default_factory=lambda: os.getenv("GEMINI_API_KEY", ""))
     groq_key: str = field(default_factory=lambda: os.getenv("GROQ_API_KEY", ""))
     ollama_url: str = field(default_factory=lambda: os.getenv("OLLAMA_URL", "http://localhost:11434"))
-    timeout_s: float = float(os.getenv("LLM_TIMEOUT", "20"))   # por intento; crece 50 % en cada reintento
-    reintentos: int = int(os.getenv("LLM_RETRIES", "4"))
-    espera_max_s: float = float(os.getenv("LLM_MAX_ESPERA", "30"))   # tope de espera ante un 429 (límite por minuto)
+    timeout_s: float = float(os.getenv("LLM_TIMEOUT", "60"))
+    reintentos: int = int(os.getenv("LLM_RETRIES", "3"))
     dir_trazas: Path = RAIZ / "bitacora"
 
     def __post_init__(self) -> None:

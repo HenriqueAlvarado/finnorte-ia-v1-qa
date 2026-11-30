@@ -46,11 +46,9 @@ def _gemini(textos: list[str]) -> np.ndarray:
     for i in range(0, len(textos), 100):
         lote = textos[i:i + 100]
         body = {"requests": [{"model": f"models/{cfg.emb_modelo}", "content": {"parts": [{"text": t}]}} for t in lote]}
-        # Mismo POST con reintentos y espera ante 429/503 que usa el LLM: antes un solo fallo transitorio
-        # (cuota por minuto, servicio saturado, conexión colgada) tumbaba toda la consulta.
-        from .llm import _post
-        d, _ = _post(url, cfg, json=body, headers={"x-goog-api-key": cfg.gemini_key})
-        salida += [e["values"] for e in d["embeddings"]]
+        r = requests.post(url, json=body, headers={"x-goog-api-key": cfg.gemini_key}, timeout=cfg.timeout_s)
+        r.raise_for_status()
+        salida += [e["values"] for e in r.json()["embeddings"]]
     return np.array(salida, dtype=np.float32)
 
 
