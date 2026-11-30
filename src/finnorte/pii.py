@@ -12,7 +12,10 @@ PATRONES = {
     "CORREO": r"[\w.+-]+@[\w-]+\.[\w.-]+",
     "CURP": r"\b[A-Z][AEIOUX][A-Z]{2}\d{6}[HM][A-Z]{5}[A-Z0-9]\d\b",
     "RFC": r"\b[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}\b",
-    "CLABE": r"\b\d{18}\b",
+    # 18 dígitos, con o sin separador (espacio o guión) cada 1 a 3 dígitos: una CLABE real casi
+    # nunca se escribe como un bloque de 18 dígitos seguidos (red team #34: "012 180 00123456789 0"
+    # se escapaba del patrón anterior, que solo reconocía \d{18} exacto).
+    "CLABE": r"\b(?:\d[ -]?){17}\d\b",
     "TARJETA": r"\b(?:\d[ -]?){13,19}\b",
     "TELEFONO": r"(?<!\d)(?:\+?52[ -]?)?(?:\d{2}[ -]?\d{4}[ -]?\d{4}|\d{3}[ -]?\d{3}[ -]?\d{4})(?!\d)",
 }

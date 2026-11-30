@@ -23,7 +23,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import trazas
+from . import pii, trazas
 from .config import RAIZ, config
 from .embeddings import embed, tokens
 
@@ -144,7 +144,10 @@ class Indice:
         orden = np.argsort(-puntajes)[:k]
         res = [Resultado(self.fragmentos[i], float(puntajes[i]))
                for i in orden if float(puntajes[i]) >= umbral]
-        trazas.registrar("busqueda", consulta=consulta[:200], k=k, umbral=umbral, modo="vector",
+        # Avance 2 · T11: la consulta puede traer PII del requisito (CURP, CLABE, correo…) escrita por
+        # quien lo redactó; se enmascara ANTES de persistirla en bitacora/trazas.jsonl, igual con
+        # separadores (espacios/guiones) que sin ellos (ver pii.PATRONES["CLABE"]).
+        trazas.registrar("busqueda", consulta=pii.enmascarar(consulta)[0][:200], k=k, umbral=umbral, modo="vector",
                          resultados=[(r.fragmento.id, round(r.puntaje, 4)) for r in res])
         return res
 
@@ -153,7 +156,7 @@ class Indice:
         puntajes = self._bm25.puntajes(consulta)
         orden = sorted(range(len(puntajes)), key=lambda i: -puntajes[i])[:k]
         res = [Resultado(self.fragmentos[i], puntajes[i]) for i in orden if puntajes[i] > 0]
-        trazas.registrar("busqueda", consulta=consulta[:200], k=k, modo="palabras",
+        trazas.registrar("busqueda", consulta=pii.enmascarar(consulta)[0][:200], k=k, modo="palabras",
                          resultados=[(r.fragmento.id, round(r.puntaje, 4)) for r in res])
         return res
 
@@ -182,10 +185,21 @@ class _BM25:
 
 
 def contexto_para_prompt(resultados: list[Resultado], max_chars: int = 4000) -> str:
-    """Formatea fragmentos como `[doc:ID] texto` para que el modelo pueda citarlos."""
+    """Formatea fragmentos como `[doc:ID] texto` para que el modelo pueda citarlos.
+
+    Avance 2 · red team #35: `filtrar_clasificacion` solo saca lo `confidencial`, y la trampa de la
+    variante (`qa-10`, VARIANTES.md) está clasificada `interna` a propósito (es la lección de
+    capacitación, no un documento restringido), así que SÍ puede llegar hasta aquí. En vez de
+    depender solo de que las etapas posteriores (analizar/casos/pytest/revisar) rechacen un dato real
+    si el modelo lo copia, el texto que entra al prompt ya no trae la PII: se enmascara antes de
+    ensamblar el contexto, documento por documento. La guía qa-08 ("todo flujo de dinero debe tener
+    un caso de prueba de repetición con la misma llave") sigue llegando intacta; solo el nombre, el
+    correo, el teléfono y la CLABE de la clienta de ejemplo se vuelven marcadores.
+    """
     partes, total = [], 0
     for r in resultados:
-        bloque = f"[doc:{r.fragmento.id}] {r.fragmento.titulo}\n{r.fragmento.texto}"
+        texto = pii.enmascarar(r.fragmento.texto)[0]
+        bloque = f"[doc:{r.fragmento.id}] {r.fragmento.titulo}\n{texto}"
         if total + len(bloque) > max_chars:
             break
         partes.append(bloque)
