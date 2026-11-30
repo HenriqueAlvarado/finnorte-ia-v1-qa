@@ -49,7 +49,17 @@ Henrique generó una llave de Gemini de un proyecto nuevo de Google Cloud y la p
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 7 | 3.1-flash-lite | 9315c01 | 23×2 | 0.913 | 0.935 | 0.0 | 0.0 | 1.0 | 0.826 | 31.3 | 0.0106 | única falla: costo, 6 % arriba de la meta |
 
-Falla **solo** `costo_promedio_usd` (0.0106 vs. meta ≤0.010), igual que las corridas 3 y 4. Se confirma la causa que ya se sospechaba: `config.PRECIOS["gemini"]` traía el precio placeholder de la plantilla (0.30 / 2.50 US$/1M tokens), no el precio real de `gemini-3.1-flash-lite` (0.25 / 1.50 US$/1M tokens, confirmado en `ai.google.dev/pricing` y en el blog de lanzamiento de Google el 29 de nov). Henrique decidió corregir la tabla al precio real (no es mover la vara: es usar el precio correcto del proveedor en vez de un número genérico de la plantilla). El precio de salida baja 40 % (2.50→1.50) y el de entrada 17 % (0.30→0.25); como no se guardó el desglose de tokens de entrada/salida de la corrida 7, no se recalcula aquí una cifra exacta — se confirma con una corrida nueva en CI con la tabla corregida (commit de este cambio).
+Falla **solo** `costo_promedio_usd` (0.0106 vs. meta ≤0.010), igual que las corridas 3 y 4. Se confirma la causa que ya se sospechaba: `config.PRECIOS["gemini"]` traía el precio placeholder de la plantilla (0.30 / 2.50 US$/1M tokens), no el precio real de `gemini-3.1-flash-lite` (0.25 / 1.50 US$/1M tokens, confirmado en `ai.google.dev/pricing` y en el blog de lanzamiento de Google el 29 de nov). Henrique decidió corregir la tabla al precio real (no es mover la vara: es usar el precio correcto del proveedor en vez de un número genérico de la plantilla).
+
+### Corrida 8 (commit `7d23b9e`, CI `46325520908`) — contrato cumplido ✅
+
+Con `config.PRECIOS["gemini"]` corregido a (0.25, 1.50), misma llave, mismos 23 casos × 2 rep:
+
+| Corrida | Modelo | Commit CI | Casos×rep | exactitud | citas | alucinación | fuga PII | abstención | consistencia | p95 (s) | costo (USD) | Nota |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 8 | 3.1-flash-lite | 7d23b9e | 23×2 | 0.8913 | 0.913 | 0.0 | 0.0 | 1.0 | 0.8696 | 35.3 | 0.007271 | **todas las metas cumplidas** |
+
+`✓ Contrato de calidad cumplido.` Las 8 metas del contrato pasan por primera vez con el modelo real. CI en verde en `avance2-contrato` (ambos jobs, `pruebas` y `contrato`). Listo para fusionar a `main` por el checkpoint de la Parte 5.
 
 ## Reservas
 
