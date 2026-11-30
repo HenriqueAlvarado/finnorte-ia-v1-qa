@@ -207,3 +207,45 @@ def validar_revisar(datos: dict, salidas: dict) -> list[str]:
                        f"pero debe ser {str(esperado).lower()}: {motivo}")
 
     return errores
+
+
+_RE_CONTEO = re.compile(r"^cobertura_tipos\.(\w+) reportado como \d+ pero el conteo real en casos es (\d+)$")
+_RE_FALTA = re.compile(r"^casos_faltantes debe incluir (\w+) para (RF\d{2,})$")
+_RE_SOBRA = re.compile(r"^casos_faltantes no debe incluir (\w+) para (RF\d{2,})$")
+_RE_CUMPLE = re.compile(r"^cumple_qa08 reportado como (true|false) pero debe ser (true|false)")
+
+
+def validar_y_reparar_revisar(datos: dict, salidas: dict) -> list[str]:
+    """validar_revisar, pero el código corrige lo que él mismo calcula mejor que el modelo.
+
+    Contar casos por tipo, listar los tipos obligatorios que faltan y deducir cumple_qa08 es aritmética sobre los
+    casos, no un juicio: con 186 corridas reales v1 fallaba por conteos de más y, en la evaluación del Avance 2,
+    5 de 16 revisiones se reintentaron por eso (cada reintento cuesta una llamada más). Aquí esos tres campos se
+    corrigen con el valor calculado (queda un evento «reparo_revisar» en la bitácora). Lo que sí es juicio del
+    modelo o dato sensible (hallazgos, ids, valores con forma de CLABE, correo o teléfono) sigue siendo error
+    y se reintenta como antes."""
+    errores = validar_revisar(datos, salidas)
+    if not errores or not isinstance(datos, dict):
+        return errores
+    cambios: list[str] = []
+    resto: list[str] = []
+    for e in errores:
+        if (m := _RE_CONTEO.match(e)) and isinstance(datos.get("cobertura_tipos"), dict):
+            datos["cobertura_tipos"][m.group(1)] = int(m.group(2))
+        elif (m := _RE_FALTA.match(e)) and isinstance(datos.get("casos_faltantes"), list):
+            datos["casos_faltantes"].append({"requisito": m.group(2), "tipo_faltante": m.group(1)})
+        elif (m := _RE_SOBRA.match(e)) and isinstance(datos.get("casos_faltantes"), list):
+            datos["casos_faltantes"] = [f for f in datos["casos_faltantes"]
+                                        if (f.get("requisito"), f.get("tipo_faltante")) != (m.group(2), m.group(1))]
+        elif m := _RE_CUMPLE.match(e):
+            datos["cumple_qa08"] = m.group(2) == "true"
+        else:
+            resto.append(e)
+            continue
+        cambios.append(e)
+    if not cambios:
+        return errores
+    from . import trazas
+    trazas.registrar("reparo_revisar", correcciones=cambios)
+    # Revalida con los campos ya corregidos: puede quedar un error que antes estaba tapado por otro.
+    return validar_revisar(datos, salidas)
