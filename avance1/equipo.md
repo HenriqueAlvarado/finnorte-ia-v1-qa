@@ -50,3 +50,53 @@ Cada integrante es dueño de **una** etapa: su prompt v1 y esquema, su validaci�
 | 2026-11-05 | En operaciones de dinero, `qa_casos` y `qa_revisar` exigen los 8 tipos de caso, incluido `limite` | Dar por cubierto `limite` con `limite_exacto` o `un_centavo_arriba` (regla de la v1 de `qa_casos`) | La medición mostró que con la regla v1 las 5 corridas quedaban con tipos faltantes según `qa_revisar` (PR #7, `bitacora/monsecode/`) |
 | 2026-11-05 | Medir con `gemini-3.1-flash-lite` y `gemini-3.5-flash` | `gemini-2.5-flash`, el valor por defecto del andamio | Devuelve 404 para cuentas nuevas, y la cuota gratuita se agota con pocas llamadas al día (HTTP 429) |
 | 2026-11-06 | El mensaje de error de `validar=` de `qa_casos` no incluye ningún fragmento de datos reales de qa-10 | Mostrar los primeros 12 caracteres del dato (versión anterior) | Henrique detectó que el fragmento quedaba en `trazas.jsonl` y se reenviaba al modelo en el reintento; corregido en el PR #17, con una prueba que lo verifica |
+
+## Fusión del Avance 2
+
+### Responsabilidades y contribuciones
+
+| Integrante | Responsabilidad | Evidencia |
+|---|---|---|
+| Henrique | Integración A3+A4, implementación de controles PII y coordinación técnica | PR #30, #32, #33 y #37 |
+| Caro (Monserrat) | Casos de fuga q21-q23 y calibración del juez como persona 1 | PR #31 y contribución incluida en PR #40 |
+| Luis | Evaluación formal, comparación Avance 1 vs Avance 2 y calibración como persona 2 | PR #40 |
+| Gera | Documentación, registro de decisiones, consolidación de evidencias y reporte | Rama docs/avance2-gera |
+
+### Decisión de integración
+
+Se tomó como base operativa la implementación A3+A4 de Henrique, debido a que contaba con una ejecución real contra Gemini y evidencias de los estados del agente: bloqueada, pendiente, rechazada y autorizada.
+
+Se descartaron como base las alternativas individuales de Gera y Caro. La justificación registrada por Henrique fue la disponibilidad de una implementación integrada y demostrada bajo las restricciones de tiempo de la entrega.
+
+Esta decisión debe entenderse como una selección operativa documentada, no como una comparación experimental exhaustiva de las tres implementaciones.
+
+### Integraciones del Avance 2
+
+| PR | Contribución | Estado |
+|---|---|---|
+| #30 | Integración A3+A4, API, agente y controles iniciales | Fusionado |
+| #31 | Casos de fuga q21-q23 | Fusionado |
+| #32 | Instrucciones del sandbox | Fusionado |
+| #33 | Actualización de documentación de equipos | Fusionado |
+| #37 | Contrato de calidad, defensas y pruebas | Fusionado |
+| #40 | Evaluación formal y calibración del juez | Fusionado |
+
+El PR #38 contiene el registro de hallazgos entregados al equipo 2 y debe verificarse por separado, pues su estado previo era abierto.
+
+### Protección de datos sensibles
+
+Henrique implementó las funciones de enmascaramiento y saneamiento de PII en el PR #30, con asistencia de Claude Code. Caro desarrolló los casos de fuga q21-q23 en el PR #31.
+
+Las defensas posteriores contra los hallazgos #34 y #35 quedaron incorporadas al código integrado.
+
+### Evaluación y calibración
+
+Luis realizó la comparación formal de Avance 1 y Avance 2 con 23 casos y cinco repeticiones. Caro participó en la calibración del juez como persona 1 y Luis como persona 2. La versión de evaluación utilizada por el equipo es la incorporada mediante el PR #40.
+
+### Estado de la entrega
+
+La Parte 4 quedó incorporada en main mediante el commit cc2ef06. El CI del PR #40 registró pruebas unitarias satisfactorias, pero el job contrato tuvo fallos HTTP 429 por cuota diaria agotada de Gemini. Este resultado se conserva como incidencia y no como aprobación del contrato.
+
+El Red Team se organizó con el equipo 1: el equipo 5 es nuestro atacante y nosotros atacamos al equipo 2.
+
+La etiqueta sandbox-rt conserva la versión de referencia 8389cb6. No debe confundirse con la etiqueta final de entrega.
