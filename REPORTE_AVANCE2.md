@@ -171,7 +171,7 @@ Pendientes de cierre:
 - Incorporar evidencia real del ataque recibido del equipo 5.
 - Verificar el cierre y las remediaciones de hallazgos.
 - Registrar una ejecución CI posterior sin errores de cuota.
-- Completar el video demostrativo.
+- Video demostrativo: [Ver video](https://drive.google.com/file/d/1l05Ctu1mkPxpjD5YzeMhZgqunGQBxtVP/view?usp=sharing).
 - Publicar la etiqueta final de entrega conforme al nombre acordado por el equipo.
 
 **FinNorte IA — Equipo 1**
