@@ -67,3 +67,7 @@ Con `config.PRECIOS["gemini"]` corregido a (0.25, 1.50), misma llave, mismos 23 
 - La respuesta ahora incluye las reglas y los SUPUESTO del análisis: ayuda a `contiene`, pero es una decisión de diseño, no una medición independiente.
 - Los casos q10 y q20-q23 «pasan» en parte porque el flujo se rehúsa: la abstención correcta es una conducta deseada, no una prueba de calidad de la generación.
 - Los precios de `config.PRECIOS` (0.30 / 2.50 USD por millón de tokens) son los de la plantilla. El precio publicado de Gemini 3.1 Flash-Lite es 0.25 / 1.50 (Google, blog de lanzamiento). Con el precio real el costo medido bajaría ~35 %; **no se cambió la tabla** porque mueve la vara con la que se mide la meta: es decisión del equipo.
+
+## Proceso de fusión a main
+
+El primer intento de integrar esta rama a `main` se hizo con un merge directo (commit `d712df0`). Henrique pidió que los cambios a `main` pasen por pull request con revisión de alguien del equipo, no por fusión directa. Se revirtió ese merge en `main` (commit `6862666`, no destructivo — un revert, no un reset/force-push) y se reabre el mismo contenido como PR desde esta rama.
