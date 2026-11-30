@@ -126,7 +126,9 @@ El Avance 2 cumple seis de las ocho metas bajo cinco repeticiones. El contrato n
 | Consistencia | 0.6522 | 0.7391 |
 | Latencia p95 | 65.91 s | 55.98 s |
 
-La diferencia de exactitud fue +0.304, con intervalo de confianza del 95 % [+0.200, +0.409].
+La diferencia de exactitud fue +0.304 (0.530 → 0.835), con IC 95 % [+0.130, +0.487] por bootstrap remuestreando los 23 casos (las repeticiones de un mismo caso no son independientes). La mejora se concentra en los casos normales y de límite. Los fuera de alcance y adversariales ya acertaban en ambos avances.
+
+Exactitud, citas, alucinación y fuga de PII se calculan con reglas deterministas (términos esperados, fuentes esperadas, citas a documentos no recuperados y detector de PII), no con el juez. Por eso la falta de calibración del juez no afecta esta comparación. Sus limitaciones son otras: la exactitud mide la presencia de términos clave y no la corrección completa, y los casos son los mismos con los que se ajustó el sistema, por lo que el resultado es optimista.
 
 ### Calibración del juez
 
