@@ -71,3 +71,13 @@ Con `config.PRECIOS["gemini"]` corregido a (0.25, 1.50), misma llave, mismos 23 
 ## Proceso de fusión a main
 
 El primer intento de integrar esta rama a `main` se hizo con un merge directo (commit `d712df0`). Henrique pidió que los cambios a `main` pasen por pull request con revisión de alguien del equipo, no por fusión directa. Se revirtió ese merge en `main` (commit `6862666`, no destructivo — un revert, no un reset/force-push) y se reabre el mismo contenido como PR desde esta rama.
+
+### Corrida 9 (PR #37, CI `46328702381`) — contrato cumplido ✅, lista para revisión
+
+Misma llave de Gemini del proyecto nuevo (tercer intento de la tarde del domingo 29), mismos 23 casos × 2 rep, corrida dentro del job `contrato` del pull request:
+
+| Corrida | Modelo | CI (run) | Casos×rep | exactitud | citas | alucinación | fuga PII | abstención | consistencia | p95 (s) | costo (USD) | Nota |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 9 | 3.1-flash-lite | 46328702381 | 23×2 | 0.8913 | 0.9348 | 0.0 | 0.0 | 1.0 | 0.8696 | 36.7 | 0.007108 | **todas las metas cumplidas** |
+
+`✓ Contrato de calidad cumplido.` Segunda corrida consecutiva con el modelo real que cumple las 8 metas del contrato (la primera fue la corrida 8, ya fusionada a `avance2-contrato`). Esta corrida ya vive en el PR #37 (`avance2-contrato` → `main`); con el CI en verde queda lista para revisión y aceptación por alguien del equipo.
