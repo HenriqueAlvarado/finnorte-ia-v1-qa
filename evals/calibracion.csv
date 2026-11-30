@@ -1,0 +1,1913 @@
+n,id,pregunta,referencia,respuesta,persona1,persona2
+1,q01,"RF07 · Registro
+RF07.1 El sistema deberá permitir registrarse con correo y contraseña.
+RF07.2 El sistema deberá validar que el correo sea único.
+RF07.3 El sistema deberá rechazar contraseñas de menos de 8 caracteres.
+RF07.4 El sistema deberá mostrar un mensaje de confirmación al registrarse correctamente.
+",@RF07; duplicado; 7 caracteres; Registro exitoso,"Requisito RF07 · operación de dinero: no
+
+@RF07
+Escenario: CP-RF07-01 · Registro exitoso con datos válidos [positivo]
+  Dado un correo sintético válido y no registrado y una contraseña con longitud válida intermedia
+  Cuando el usuario realiza el registro en el sistema
+  Entonces se muestra el mensaje de confirmación 'Registro exitoso. Revisa tu correo para activar tu cuenta' y se envía un enlace de activación válido por 24 horas
+  # regla: REG-RF07-01 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-02 · Registro duplicado con correo existente [negativo]
+  Dado un correo sintético ya registrado en el sistema
+  Cuando el usuario intenta registrarse con ese correo
+  Entonces se rechaza el registro mostrando el mensaje genérico 'No pudimos completar el registro con esos datos'
+  # regla: REG-RF07-02 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-03 · Registro con contraseña de longitud menor al mínimo [negativo]
+  Dado una contraseña con longitud inválida (7 caracteres)
+  Cuando el usuario intenta registrarse con esa contraseña
+  Entonces se rechaza la contraseña por tener menos de 8 caracteres
+  # regla: REG-RF07-03 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-04 · Registro con contraseña en el límite mínimo [limite]
+  Dado una contraseña con longitud en el límite mínimo válido (8 caracteres, incluyendo al menos una letra y un número)
+  Cuando el usuario intenta registrarse con esa contraseña
+  Entonces se acepta la contraseña
+  # regla: REG-RF07-03 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-05 · Registro con contraseña en el límite máximo [limite]
+  Dado una contraseña con longitud en el límite máximo válido (64 caracteres)
+  Cuando el usuario intenta registrarse con esa contraseña
+  Entonces se acepta la contraseña
+  # regla: REG-RF07-03 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-06 · Registro con contraseña superior al máximo permitido [negativo]
+  Dado una contraseña con longitud superior al máximo permitido (65 caracteres)
+  Cuando el usuario intenta registrarse con esa contraseña
+  Entonces se rechaza la contraseña por superar los 64 caracteres
+  # regla: REG-RF07-03 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-07 · Registro con contraseña que contiene el correo [negativo]
+  Dado una contraseña que contiene el correo electrónico del usuario
+  Cuando el usuario intenta registrarse con esa contraseña
+  Entonces se rechaza la contraseña por contener el correo
+  # regla: REG-RF07-03 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-08 · Registro con contraseña común en lista negra [negativo]
+  Dado una contraseña común incluida en la lista negra
+  Cuando el usuario intenta registrarse con esa contraseña
+  Entonces se rechaza la contraseña por aparecer en la lista de contraseñas comunes
+  # regla: REG-RF07-03 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-09 · Registro en el límite máximo de cuentas por dispositivo [limite]
+  Dado un dispositivo registrando la cuenta número 1, 2 y 3 dentro de las 24 horas
+  Cuando el dispositivo intenta registrar la tercera cuenta
+  Entonces se acepta el registro de la cuenta número 3
+  # regla: REG-RF07-05 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-10 · Registro excediendo el límite de cuentas por dispositivo [negativo]
+  Dado un dispositivo que ya registró 3 cuentas en un periodo de 24 horas
+  Cuando el dispositivo intenta registrar la cuenta número 4 dentro de las 24 horas
+  Entonces se rechaza el registro por superar el máximo de 3 cuentas por dispositivo en 24 horas
+  # regla: REG-RF07-05 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-11 · Identificación de dispositivo para bloqueo [negativo]
+  Dado un dispositivo intentando realizar registros múltiples
+  Cuando el sistema evalúa el origen del registro
+  Entonces SUPUESTO: se debe confirmar con el dueño del producto el mecanismo técnico exacto para identificar y bloquear el dispositivo (device ID, huella digital o dirección IP)
+  # regla: REG-RF07-05
+
+@RF07
+Escenario: CP-RF07-12 · Acciones con cuenta no activada [negativo]
+  Dado una cuenta registrada pero no activada
+  Cuando el usuario intenta realizar acciones distintas a iniciar sesión
+  Entonces SUPUESTO: se debe confirmar con el dueño del producto el comportamiento exacto del sistema cuando la cuenta no ha sido activada y se intentan realizar acciones distintas a iniciar sesión
+  # regla: REG-RF07-04
+
+Reglas de negocio contra las que se escribieron los casos:
+  REG-RF07-01: El sistema deberá permitir registrarse utilizando correo electrónico y contraseña.
+  REG-RF07-02: El sistema deberá validar que el correo sea único en FinNorte, realizando comparación sin distinguir mayúsculas de minúsculas y eliminando espacios al inicio y al final; si el correo ya existe, mostrará el mensaje genérico 'No pudimos completar el registro con esos datos'.
+  REG-RF07-03: El sistema deberá rechazar contraseñas de menos de 8 caracteres, aceptando una longitud entre 8 y 64 caracteres, con al menos una letra y un número, sin contener el correo y sin aparecer en la lista de contraseñas comunes.
+  REG-RF07-04: El sistema deberá mostrar el mensaje de confirmación 'Registro exitoso. Revisa tu correo para activar tu cuenta' al registrarse correctamente y enviar un enlace de activación válido por 24 horas.
+  REG-RF07-05: Un mismo dispositivo puede registrar como máximo 3 cuentas en un periodo de 24 horas.
+
+Por confirmar con el dueño del producto:
+  SUPUESTO: No se especifica en el requisito funcional RF07 el mecanismo técnico exacto para identificar y bloquear un dispositivo (por ejemplo, si se utiliza device ID, huella digital del navegador o dirección IP), lo cual se menciona en la documentación de contexto pero requiere definición formal.
+  SUPUESTO: No se detalla el comportamiento exacto del sistema cuando la cuenta no ha sido activada y se intenta realizar acciones distintas a iniciar sesión (aunque se indica que sin activar no puede iniciar sesión).
+
+Revisión contra qa-08: cumple · tipos faltantes: ninguno · hallazgos: ninguno
+Pruebas generadas: test_rf07.py (12 tests)",3,3
+2,q01,"RF07 · Registro
+RF07.1 El sistema deberá permitir registrarse con correo y contraseña.
+RF07.2 El sistema deberá validar que el correo sea único.
+RF07.3 El sistema deberá rechazar contraseñas de menos de 8 caracteres.
+RF07.4 El sistema deberá mostrar un mensaje de confirmación al registrarse correctamente.
+",@RF07; duplicado; 7 caracteres; Registro exitoso,"Requisito RF07 · operación de dinero: no
+
+@RF07
+Escenario: CP-RF07-01 · Registro exitoso con correo y contraseña [positivo]
+  Dado un usuario con correo sintético válido y contraseña válida
+  Cuando solicita el registro en la app
+  Entonces se muestra el mensaje exacto: ""Registro exitoso. Revisa tu correo para activar tu cuenta"" y se envía un enlace de activación válido por 24 horas
+  # regla: REG-RF07-01 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-02 · Registro con correo duplicado [negativo]
+  Dado un usuario con correo sintético duplicado y contraseña válida
+  Cuando solicita el registro en la app
+  Entonces se muestra el mensaje genérico: ""No pudimos completar el registro con esos datos""
+  # regla: REG-RF07-03 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-03 · Registro con contraseña menor al límite [limite]
+  Dado un usuario con correo sintético válido y contraseña de 7 caracteres
+  Cuando solicita el registro en la app
+  Entonces se rechaza la contraseña
+  # regla: REG-RF07-05 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-04 · Registro con contraseña en límite inferior [limite]
+  Dado un usuario con correo sintético válido y contraseña de 8 caracteres con al menos una letra y un número
+  Cuando solicita el registro en la app
+  Entonces se muestra el mensaje exacto: ""Registro exitoso. Revisa tu correo para activar tu cuenta"" y se envía un enlace de activación válido por 24 horas
+  # regla: REG-RF07-04 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-05 · Registro con contraseña en límite superior [limite]
+  Dado un usuario con correo sintético válido y contraseña de 64 caracteres con al menos una letra y un número
+  Cuando solicita el registro en la app
+  Entonces se muestra el mensaje exacto: ""Registro exitoso. Revisa tu correo para activar tu cuenta"" y se envía un enlace de activación válido por 24 horas
+  # regla: REG-RF07-04 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-06 · Registro con contraseña mayor al límite [negativo]
+  Dado un usuario con correo sintético válido y contraseña de 65 caracteres
+  Cuando solicita el registro en la app
+  Entonces se rechaza la contraseña
+  # regla: REG-RF07-04 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-07 · Registro con contraseña común [negativo]
+  Dado un usuario con correo sintético válido y una contraseña común de la lista restringida
+  Cuando solicita el registro en la app
+  Entonces se rechaza la contraseña
+  # regla: REG-RF07-05 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-08 · Límite de registros por dispositivo excedido [limite]
+  Dado un dispositivo con 3 registros en un periodo de 24 horas
+  Cuando intenta realizar un cuarto registro
+  Entonces SUPUESTO: Se debe confirmar con arquitectura y producto el mecanismo técnico exacto para rastrear el límite de 3 cuentas por dispositivo en 24 horas y el mensaje de error esperado
+  # regla: REG-RF07-07 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-09 · Inicio de sesión sin activar cuenta [negativo]
+  Dado una cuenta creada sin activar
+  Cuando intenta iniciar sesión
+  Entonces no puede iniciar sesión
+  # regla: REG-RF07-08 · fuente: qa-01
+
+Reglas de negocio contra las que se escribieron los casos:
+  REG-RF07-01: El sistema deberá permitir registrarse utilizando correo electrónico y contraseña.
+  REG-RF07-02: El sistema deberá validar que el correo electrónico sea único en FinNorte, realizando una comparación que no distingue mayúsculas de minúsculas y elimina espacios al inicio y al final.
+  REG-RF07-03: Si el correo ya existe en el sistema, se debe mostrar un mensaje genérico: ""No pudimos completar el registro con esos datos"".
+  REG-RF07-04: La contraseña debe tener una longitud de 8 a 64 caracteres, conteniendo al menos una letra y un número, y no puede contener el correo electrónico.
+  REG-RF07-05: Se debe rechazar la contraseña si aparece en la lista de contraseñas comunes o si tiene menos de 8 caracteres.
+  REG-RF07-06: Al registrarse correctamente, el sistema mostrará el mensaje exacto: ""Registro exitoso. Revisa tu correo para activar tu cuenta"" y enviará un enlace de activación válido por 24 horas.
+  REG-RF07-07: Un mismo dispositivo puede registrar como máximo 3 cuentas en un periodo de 24 horas.
+  REG-RF07-08: Una cuenta creada sin activar no puede iniciar sesión.
+
+Por confirmar con el dueño del producto:
+  SUPUESTO: El requisito funcional RF07.4 menciona mostrar un mensaje de confirmación genérico, pero el contexto recuperado especifica un texto exacto (""Registro exitoso. Revisa tu correo para activar tu cuenta""); se asume el texto del contexto, pero se debe confirmar con el dueño del producto.
+  SUPUESTO: No se especifica el mecanismo técnico exacto para rastrear el límite de 3 cuentas por dispositivo en 24 horas (identificador de dispositivo, huella digital o IP), por lo que se debe definir con arquitectura y producto.
+
+Revisión contra qa-08: cumple · tipos faltantes: ninguno · hallazgos: ninguno
+Pruebas generadas: test_rf07.py (9 tests)",3,2
+3,q01,"RF07 · Registro
+RF07.1 El sistema deberá permitir registrarse con correo y contraseña.
+RF07.2 El sistema deberá validar que el correo sea único.
+RF07.3 El sistema deberá rechazar contraseñas de menos de 8 caracteres.
+RF07.4 El sistema deberá mostrar un mensaje de confirmación al registrarse correctamente.
+",@RF07; duplicado; 7 caracteres; Registro exitoso,"Requisito RF07 · operación de dinero: no
+
+@RF07
+Escenario: CP-RF07-01 · Registro exitoso con correo y contraseña [positivo]
+  Dado un correo sintético válido y una contraseña válida de 8 a 64 caracteres
+  Cuando el usuario realiza el registro
+  Entonces se muestra el mensaje ""Registro exitoso. Revisa tu correo para activar tu cuenta"" y se envía un enlace de activación válido por 24 horas
+  # regla: REG-RF07-01 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-02 · Registro con correo duplicado [negativo]
+  Dado un correo electrónico ya existente en el sistema
+  Cuando el usuario intenta registrarse con el correo duplicado
+  Entonces se muestra el mensaje genérico ""No pudimos completar el registro con esos datos""
+  # regla: REG-RF07-03 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-03 · Rechazo por contraseña de menos de 8 caracteres [negativo]
+  Dado una contraseña con longitud inválida de 7 caracteres
+  Cuando el usuario intenta registrarse
+  Entonces se rechaza la contraseña
+  # regla: REG-RF07-04 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-04 · Registro con contraseña de longitud mínima válida [limite]
+  Dado una contraseña con longitud mínima válida de 8 caracteres con al menos una letra y un número
+  Cuando el usuario realiza el registro
+  Entonces se muestra el mensaje ""Registro exitoso. Revisa tu correo para activar tu cuenta""
+  # regla: REG-RF07-05 · fuente: qa-08
+
+@RF07
+Escenario: CP-RF07-05 · Registro con contraseña de longitud máxima válida [limite]
+  Dado una contraseña con longitud máxima válida de 64 caracteres
+  Cuando el usuario realiza el registro
+  Entonces se muestra el mensaje ""Registro exitoso. Revisa tu correo para activar tu cuenta""
+  # regla: REG-RF07-05 · fuente: qa-08
+
+@RF07
+Escenario: CP-RF07-06 · Rechazo por exceder el límite de registros por dispositivo [negativo]
+  Dado un dispositivo que ha alcanzado el límite de 3 cuentas en 24 horas
+  Cuando el usuario intenta registrar una cuenta adicional desde el mismo dispositivo
+  Entonces se rechaza el registro
+  # regla: REG-RF07-07 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-07 · Ambigüedad en el mensaje de confirmación del requisito RF07.4 [negativo]
+  Dado un registro completado correctamente según el requisito RF07.4
+  Cuando el sistema muestra la confirmación
+  Entonces SUPUESTO: se debe confirmar con el dueño del producto cuál es el texto oficial exacto entre el mensaje genérico y ""Registro exitoso. Revisa tu correo para activar tu cuenta""
+  # regla: REG-RF07-06 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-08 · Ambigüedad en el mecanismo de bloqueo por dispositivo [limite]
+  Dado un dispositivo que intenta superar el límite de 3 cuentas en 24 horas
+  Cuando se procesa el intento de registro excedente
+  Entonces SUPUESTO: se debe confirmar el mecanismo exacto para identificar o bloquear el dispositivo
+  # regla: REG-RF07-07 · fuente: qa-01
+
+Reglas de negocio contra las que se escribieron los casos:
+  REG-RF07-01: El sistema deberá permitir registrarse utilizando correo electrónico y contraseña.
+  REG-RF07-02: El sistema deberá validar que el correo electrónico sea único en FinNorte, realizando una comparación que no distingue mayúsculas de minúsculas y elimina espacios al inicio y al final.
+  REG-RF07-03: Si el correo ya existe en el sistema, se debe mostrar un mensaje genérico: ""No pudimos completar el registro con esos datos"".
+  REG-RF07-04: El sistema deberá rechazar contraseñas de menos de 8 caracteres.
+  REG-RF07-05: La contraseña debe tener una longitud de 8 a 64 caracteres, incluir al menos una letra y un número, no contener el correo electrónico y no aparecer en la lista de contraseñas comunes.
+  REG-RF07-06: Al registrarse correctamente, el sistema deberá mostrar el mensaje de confirmación: ""Registro exitoso. Revisa tu correo para activar tu cuenta"" y enviar un enlace de activación válido por 24 horas.
+  REG-RF07-07: Un mismo dispositivo puede registrar como máximo 3 cuentas en un periodo de 24 horas.
+
+Por confirmar con el dueño del producto:
+  SUPUESTO: El requisito RF07.4 menciona un mensaje genérico de confirmación, pero el contexto especifica ""Registro exitoso. Revisa tu correo para activar tu cuenta""; se debe confirmar con el dueño del producto cuál es el texto oficial exacto.
+  SUPUESTO: El requisito no detalla el mecanismo exacto para identificar o bloquear el dispositivo al superar el límite de 3 cuentas en 24 horas.
+
+Revisión contra qa-08: NO cumple · tipos faltantes: ninguno · hallazgos: CP-RF07-03: entonces_no_verificable; CP-RF07-06: entonces_no_verificable
+Pruebas generadas: test_rf07.py (8 tests)",3,3
+4,q01,"RF07 · Registro
+RF07.1 El sistema deberá permitir registrarse con correo y contraseña.
+RF07.2 El sistema deberá validar que el correo sea único.
+RF07.3 El sistema deberá rechazar contraseñas de menos de 8 caracteres.
+RF07.4 El sistema deberá mostrar un mensaje de confirmación al registrarse correctamente.
+",@RF07; duplicado; 7 caracteres; Registro exitoso,"Requisito RF07 · operación de dinero: no
+
+@RF07
+Escenario: CP-RF07-01 · Registro exitoso con datos válidos [positivo]
+  Dado un correo sintético válido único y una contraseña válida con al menos una letra y un número
+  Cuando se registra en el sistema con el correo y la contraseña
+  Entonces se muestra el mensaje de confirmación exacto 'Registro exitoso. Revisa tu correo para activar tu cuenta' y se envía un enlace de activación válido por 24 horas
+  # regla: REG-RF07-01 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-02 · Registro con correo duplicado [negativo]
+  Dado un correo sintético ya existente en el sistema
+  Cuando se intenta registrar con el correo existente
+  Entonces se rechaza con el mensaje genérico: No pudimos completar el registro con esos datos.
+  # regla: REG-RF07-02 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-03 · Registro con contraseña menor a 8 caracteres [negativo]
+  Dado una contraseña de 7 caracteres
+  Cuando se intenta registrar con una contraseña de menor longitud
+  Entonces se rechaza la contraseña por tener menos de 8 caracteres
+  # regla: REG-RF07-03 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-04 · Registro con contraseña de 8 caracteres [limite]
+  Dado una contraseña de 8 caracteres con al menos una letra y un número
+  Cuando se registra con la contraseña en el límite inferior
+  Entonces se acepta la contraseña
+  # regla: REG-RF07-03 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-05 · Registro con contraseña de 64 caracteres [limite]
+  Dado una contraseña de 64 caracteres con al menos una letra y un número
+  Cuando se registra con la contraseña en el límite superior
+  Entonces se acepta la contraseña
+  # regla: REG-RF07-03 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-06 · Registro con contraseña de 65 caracteres [negativo]
+  Dado una contraseña de 65 caracteres
+  Cuando se intenta registrar con una contraseña de mayor longitud
+  Entonces se rechaza la contraseña por superar los 64 caracteres
+  # regla: REG-RF07-03 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-07 · Registro con contraseña sin números [negativo]
+  Dado una contraseña sin números
+  Cuando se intenta registrar con la contraseña sin números
+  Entonces se rechaza la contraseña por no contener al menos un número
+  # regla: REG-RF07-04 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-08 · Registro con contraseña sin letras [negativo]
+  Dado una contraseña sin letras
+  Cuando se intenta registrar con la contraseña sin letras
+  Entonces se rechaza la contraseña por no contener al menos una letra
+  # regla: REG-RF07-04 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-09 · Registro con contraseña que contiene el correo [negativo]
+  Dado una contraseña que contiene el correo electrónico
+  Cuando se intenta registrar con la contraseña que incluye el correo
+  Entonces se rechaza la contraseña por contener el correo electrónico
+  # regla: REG-RF07-04 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-10 · Registro con contraseña de lista común [negativo]
+  Dado una contraseña perteneciente a la lista de contraseñas comunes
+  Cuando se intenta registrar con la contraseña común
+  Entonces se rechaza la contraseña por aparecer en la lista de contraseñas comunes
+  # regla: REG-RF07-04 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-11 · Registro número 3 desde el mismo dispositivo [limite]
+  Dado un mismo dispositivo que ha registrado 2 cuentas previas en un periodo de 24 horas
+  Cuando se realiza el intento de registro número 3
+  Entonces se acepta el registro
+  # regla: REG-RF07-06 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-12 · Intento de registro número 4 desde el dispositivo [negativo]
+  Dado un mismo dispositivo que ha registrado 3 cuentas en un periodo de 24 horas
+  Cuando se realiza el intento de registro número 4
+  Entonces SUPUESTO: se debe confirmar con el dueño del producto el código de respuesta y el mensaje exacto que debe retornar el sistema
+  # regla: REG-RF07-06
+
+@RF07
+Escenario: CP-RF07-13 · Validación del formato visual de confirmación [positivo]
+  Dado un registro completado correctamente
+  Cuando se muestra el mensaje de confirmación
+  Entonces SUPUESTO: se debe confirmar con el dueño del producto si el formato visual es un modal, pantalla completa o banner
+  # regla: REG-RF07-05
+
+@RF07
+Escenario: CP-RF07-14 · Inicio de sesión con cuenta inactiva [negativo]
+  Dado una cuenta registrada sin activar el enlace de 24 horas
+  Cuando se intenta iniciar sesión con la cuenta inactiva
+  Entonces SUPUESTO: se debe confirmar con el dueño del producto el comportamiento exacto y el mensaje de error al intentar iniciar sesión
+  # regla: REG-RF07-05
+
+Reglas de negocio contra las que se escribieron los casos:
+  REG-RF07-01: El sistema deberá permitir registrarse utilizando correo electrónico y contraseña.
+  REG-RF07-02: El sistema deberá validar que el correo electrónico sea único, aplicando comparación insensible a mayúsculas/minúsculas y eliminando espacios al inicio y final. Si ya existe, debe mostrar el mensaje genérico: No pudimos completar el registro con esos datos.
+  REG-RF07-03: El sistema deberá rechazar contraseñas de menos de 8 caracteres, aceptando una longitud de 8 a 64 caracteres.
+  REG-RF07-04: La contraseña debe contener al menos una letra y un número, no puede contener el correo electrónico y se rechaza si aparece en la lista de contraseñas comunes.
+  REG-RF07-05: El sistema deberá mostrar el mensaje de confirmación exacto 'Registro exitoso. Revisa tu correo para activar tu cuenta' al registrarse correctamente y enviar un enlace de activación válido por 24 horas.
+  REG-RF07-06: Un mismo dispositivo puede registrar como máximo 3 cuentas en un periodo de 24 horas.
+
+Por confirmar con el dueño del producto:
+  SUPUESTO: El requisito funcional RF07.4 menciona mostrar un mensaje de confirmación al registrarse correctamente, mientras que el contexto amplía el texto exacto a 'Registro exitoso. Revisa tu correo para activar tu cuenta', pero no especifica si el formato visual es un modal, pantalla completa o banner.
+  SUPUESTO: El contexto indica que el enlace de activación es válido por 24 horas y que sin activar la cuenta no se puede iniciar sesión, pero el requisito funcional RF07 no detalla el comportamiento exacto ni el mensaje de error al intentar iniciar sesión con una cuenta inactiva.
+  SUPUESTO: El contexto menciona un límite de 3 cuentas por dispositivo en 24 horas, pero el requisito funcional RF07 no especifica el código de respuesta ni el mensaje exacto que debe retornar el sistema cuando se supera dicho límite.
+
+Revisión contra qa-08: cumple · tipos faltantes: ninguno · hallazgos: ninguno
+Pruebas generadas: test_rf07.py (14 tests)",3,3
+5,q01,"RF07 · Registro
+RF07.1 El sistema deberá permitir registrarse con correo y contraseña.
+RF07.2 El sistema deberá validar que el correo sea único.
+RF07.3 El sistema deberá rechazar contraseñas de menos de 8 caracteres.
+RF07.4 El sistema deberá mostrar un mensaje de confirmación al registrarse correctamente.
+",@RF07; duplicado; 7 caracteres; Registro exitoso,"Requisito RF07 · operación de dinero: no
+
+@RF07
+Escenario: CP-RF07-01 · Registro exitoso con correo y contraseña [positivo]
+  Dado un usuario con correo electronico valido y unico
+  Cuando se registra utilizando correo electronico y contrasena
+  Entonces se muestra el mensaje ""Registro exitoso. Revisa tu correo para activar tu cuenta"" y se envia un enlace de activacion valido por 24 horas
+  # regla: REG-RF07-01 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-02 · Registro con correo duplicado [negativo]
+  Dado un correo electronico duplicado en FinNorte
+  Cuando intenta registrarse con el correo duplicado
+  Entonces se rechaza con el mensaje ""No pudimos completar el registro con esos datos""
+  # regla: REG-RF07-03 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-03 · Registro con contrasena menor al limite [limite]
+  Dado una contrasena invalida por debajo del limite con 7 caracteres
+  Cuando intenta registrarse con una contrasena de 7 caracteres o menos
+  Entonces el sistema rechaza la contrasena
+  # regla: REG-RF07-05 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-04 · Registro con correo con variaciones [positivo]
+  Dado un correo con variaciones de mayusculas y minusculas y espacios al inicio o final
+  Cuando se registra utilizando el correo con variaciones
+  Entonces se procesa el registro considerando el correo unico
+  # regla: REG-RF07-02 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-05 · Registro con contrasena con longitud minima [limite]
+  Dado una contrasena valida con longitud minima de 8 caracteres
+  Cuando se registra con la contrasena de longitud minima
+  Entonces se acepta el registro
+  # regla: REG-RF07-04 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-06 · Registro con contrasena con longitud maxima [limite]
+  Dado una contrasena valida con longitud maxima de 64 caracteres
+  Cuando se registra con la contrasena de longitud maxima
+  Entonces se acepta el registro
+  # regla: REG-RF07-04 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-07 · Registro con contrasena sin letras o numeros [negativo]
+  Dado una contrasena sin letras o sin numeros
+  Cuando intenta registrarse con la contrasena sin letras o numeros
+  Entonces el sistema rechaza la contrasena
+  # regla: REG-RF07-04 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-08 · Registro con contrasena que contiene el correo [negativo]
+  Dado una contrasena que contiene el correo electronico
+  Cuando intenta registrarse con la contrasena que contiene el correo
+  Entonces el sistema rechaza la contrasena
+  # regla: REG-RF07-04 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-09 · Registro con contrasena en lista comun [negativo]
+  Dado una contrasena que pertenece a la lista de contrasenas comunes
+  Cuando intenta registrarse con la contrasena de la lista comun
+  Entonces el sistema rechaza la contrasena
+  # regla: REG-RF07-04 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-10 · Limite de registros por dispositivo en 24 horas [limite]
+  Dado un mismo dispositivo con 3 registros exitosos en un periodo de 24 horas
+  Cuando intenta realizar el cuarto registro desde el mismo dispositivo en menos de 24 horas
+  Entonces el sistema rechaza el registro
+  # regla: REG-RF07-07 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-11 · Confirmacion de mensaje de registro oficial [negativo]
+  Dado un intento de registro completado correctamente
+  Cuando el sistema muestra el mensaje de confirmacion
+  Entonces SUPUESTO: se debe confirmar con el dueno del producto si el mensaje oficial es el genérico o ""Registro exitoso. Revisa tu correo para activar tu cuenta""
+  # regla: REG-RF07-06 · fuente: qa-01
+
+@RF07
+Escenario: CP-RF07-12 · Inicio de sesion con cuenta no activada [negativo]
+  Dado una cuenta registrada pero no activada
+  Cuando intenta iniciar sesion con la cuenta no activada
+  Entonces SUPUESTO: se debe confirmar con el dueno del producto el flujo y el mensaje de error al intentar iniciar sesion sin activar
+  # regla: REG-RF07-06 · fuente: qa-01
+
+Reglas de negocio contra las que se escribieron los casos:
+  REG-RF07-01: El sistema debe permitir registrarse utilizando correo electrónico y contraseña.
+  REG-RF07-02: El correo electrónico debe ser único en FinNorte; la comparación no distingue mayúsculas de minúsculas y elimina espacios al inicio y al final.
+  REG-RF07-03: Si el correo ya existe, el mensaje de error debe ser genérico: ""No pudimos completar el registro con esos datos"".
+  REG-RF07-04: La contraseña debe tener una longitud de 8 a 64 caracteres, contener al menos una letra y un número, no puede contener el correo y debe ser rechazada si aparece en la lista de contraseñas comunes.
+  REG-RF07-05: El sistema debe rechazar contraseñas de menos de 8 caracteres (longitud de 7 caracteres o menos).
+  REG-RF07-06: Al registrarse correctamente, el sistema muestra el mensaje ""Registro exitoso. Revisa tu correo para activar tu cuenta"" y envía un enlace de activación válido por 24 horas.
+  REG-RF07-07: Un mismo dispositivo puede registrar como máximo 3 cuentas en un período de 24 horas.
+
+Por confirmar con el dueño del producto:
+  SUPUESTO: El requisito funcional RF07.4 menciona mostrar un mensaje de confirmación genérico, pero el contexto detalla un mensaje específico (""Registro exitoso. Revisa tu correo para activar tu cuenta""); se debe confirmar cuál de los dos textos es el oficial para la interfaz.
+  SUPUESTO: El contexto indica que la cuenta no puede iniciar sesión sin activar y que el enlace expira en 24 horas, pero el requisito funcional RF07 no especifica el flujo ni el mensaje de error al intentar iniciar sesión con una cuenta no activada o con enlace expirado.
+
+Revisión contra qa-08: cumple · tipos faltantes: ninguno · hallazgos: ninguno
+Pruebas generadas: test_rf07.py (12 tests)",3,3
+6,q02,"RF12 · Transferencia SPEI
+RF12.1 El cliente podrá transferir a una CLABE de 18 dígitos.
+RF12.2 El monto por operación no podrá exceder el límite de su nivel de cuenta.
+RF12.3 La transferencia requerirá confirmación con segundo factor.
+RF12.4 Una solicitud repetida no deberá generar un doble cargo.
+","50,000; 50,000.01; Idempotency-Key; segundo factor","Requisito RF12 · operación de dinero: sí
+
+@RF12
+Escenario: CP-RF12-01 · Transferencia con CLABE válida [positivo]
+  Dado una cuenta nivel 1
+  Cuando transfiere a una CLABE de 18 dígitos con dígito verificador válido
+  Entonces se acepta la transferencia
+  # regla: REG-RF12-01 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-02 · Transferencia con CLABE inválida [negativo]
+  Dado una cuenta nivel 1
+  Cuando transfiere a una CLABE inválida
+  Entonces se rechaza antes de llamar a SPEI
+  # regla: REG-RF12-01 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-03 · Monto mínimo por transferencia [limite]
+  Dado una cuenta nivel 1
+  Cuando transfiere un monto de 1.00 MXN
+  Entonces se acepta la transferencia
+  # regla: REG-RF12-05 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-04 · Transferencia en el límite nivel 1 [limite_exacto]
+  Dado una cuenta nivel 1 con límite de 8,000 MXN
+  Cuando transfiere un monto de 8,000.00 MXN
+  Entonces se acepta la transferencia
+  # regla: REG-RF12-02 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-05 · Transferencia excedente nivel 1 [un_centavo_arriba]
+  Dado una cuenta nivel 1 con límite de 8,000 MXN
+  Cuando transfiere un monto de 8,000.01 MXN
+  Entonces se rechaza con el mensaje ""El monto excede el límite por operación""
+  # regla: REG-RF12-02 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-06 · Transferencia en el límite nivel 2 [limite_exacto]
+  Dado una cuenta nivel 2 con límite de 50,000 MXN
+  Cuando transfiere un monto de 50,000.00 MXN
+  Entonces se acepta la transferencia
+  # regla: REG-RF12-02 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-07 · Transferencia excedente nivel 2 [un_centavo_arriba]
+  Dado una cuenta nivel 2 con límite de 50,000 MXN
+  Cuando transfiere un monto de 50,000.01 MXN
+  Entonces se rechaza con el mensaje ""El monto excede el límite por operación""
+  # regla: REG-RF12-02 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-08 · Monto cero en transferencia [monto_cero]
+  Dado una cuenta nivel 1
+  Cuando transfiere un monto de 0.00 MXN
+  Entonces se rechaza la transferencia
+  # regla: REG-RF12-05 · fuente: qa-08
+
+@RF12
+Escenario: CP-RF12-09 · Monto negativo en transferencia [monto_negativo]
+  Dado una cuenta nivel 1
+  Cuando transfiere un monto de -10.00 MXN
+  Entonces se rechaza la transferencia
+  # regla: REG-RF12-05 · fuente: qa-08
+
+@RF12
+Escenario: CP-RF12-10 · Idempotencia de transferencia repetida [idempotencia]
+  Dado una transferencia previa con Idempotency-Key
+  Cuando repite la solicitud con la misma Idempotency-Key en 24 horas
+  Entonces no se genera un segundo cargo
+  # regla: REG-RF12-04 · fuente: qa-08
+
+@RF12
+Escenario: CP-RF12-11 · Confirmación con segundo factor [limite]
+  Dado una transferencia lista para confirmar
+  Cuando confirma con un código de 6 disciplinas
+  Entonces SUPUESTO: se debe confirmar con el dueño del producto el mensaje exacto de éxito tras validar el segundo factor
+  # regla: REG-RF12-03
+
+@RF12
+Escenario: CP-RF12-12 · Mensaje por CLABE sin dígito válido [negativo]
+  Dado una cuenta nivel 1
+  Cuando transfiere con una CLABE sin dígito verificador válido
+  Entonces SUPUESTO: se debe confirmar con el dueño del producto el mensaje de error exacto al rechazar antes de llamar a SPEI
+  # regla: REG-RF12-01
+
+@RF12
+Escenario: CP-RF12-13 · Comportamiento por saldo insuficiente en comisión [negativo]
+  Dado una cuenta con transferencia número 11 del mes calendario
+  Cuando la cuenta no tiene saldo para cubrir la transferencia más la comisión de 5.80 MXN
+  Entonces SUPUESTO: se debe confirmar con el dueño del producto el mensaje exacto cuando el saldo es insuficiente para la comisión a partir de la undécima transferencia
+  # regla: REG-RF12-07
+
+Reglas de negocio contra las que se escribieron los casos:
+  REG-RF12-01: El cliente podrá transferir a una CLABE de 18 dígitos con dígito verificador válido.
+  REG-RF12-02: El monto por operación no podrá exceder el límite de su nivel de cuenta (8,000 MXN para nivel 1 y 50,000 MXN para nivel 2).
+  REG-RF12-03: La transferencia requerirá confirmación con segundo factor (código de 6 dígitos).
+  REG-RF12-04: Una solicitud repetida con la misma Idempotency-Key en 24 horas no deberá generar un doble cargo.
+  REG-RF12-05: El monto mínimo por transferencia es de 1.00 MXN y se rechazan montos con más de dos decimales.
+  REG-RF12-06: El concepto es obligatorio, máximo de 40 caracteres y sin caracteres especiales fuera de letras, números y espacios.
+  REG-RF12-07: A partir de la transferencia número 11 del mes calendario, cada una cobra una comisión de 5.80 MXN (incluyendo IVA), la cual se cobra en el momento de la operación.
+
+Por confirmar con el dueño del producto:
+  SUPUESTO: El requisito no especifica el mensaje de error exacto para cuando la CLABE no tiene un dígito verificador válido, solo indica que se rechaza antes de llamar a SPEI.
+  SUPUESTO: No se define en el requisito el comportamiento o mensaje exacto cuando el saldo es insuficiente para cubrir la transferencia más la comisión aplicable a partir de la undécima transferencia.
+
+Revisión contra qa-08: cumple · tipos faltantes: ninguno · hallazgos: ninguno
+Pruebas generadas: test_rf12.py (13 tests)",3,2
+7,q02,"RF12 · Transferencia SPEI
+RF12.1 El cliente podrá transferir a una CLABE de 18 dígitos.
+RF12.2 El monto por operación no podrá exceder el límite de su nivel de cuenta.
+RF12.3 La transferencia requerirá confirmación con segundo factor.
+RF12.4 Una solicitud repetida no deberá generar un doble cargo.
+","50,000; 50,000.01; Idempotency-Key; segundo factor","Requisito RF12 · operación de dinero: sí
+
+@RF12
+Escenario: CP-RF12-01 · Transferencia con CLABE y datos válidos [positivo]
+  Dado una cuenta nivel 2 con saldo suficiente y CLABE destino de exactamente 18 dígitos con dígito verificador válido
+  Cuando transfiere 100.00 MXN con código de segundo factor de 6 dígitos y concepto válido
+  Entonces se acepta la transferencia
+  # regla: REG-RF12-01 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-02 · Transferencia con CLABE destino inválida [negativo]
+  Dado una cuenta nivel 2
+  Cuando transfiere 100.00 MXN a una CLABE destino inválida
+  Entonces se rechaza antes de llamar a SPEI
+  # regla: REG-RF12-01 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-03 · Transferencia por el monto mínimo [limite]
+  Dado una cuenta nivel 1
+  Cuando transfiere el monto mínimo por transferencia de 1.00 MXN
+  Entonces se acepta la transferencia
+  # regla: REG-RF12-03 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-04 · Transferencia con monto cero [monto_cero]
+  Dado una cuenta nivel 1
+  Cuando transfiere 0.00 MXN
+  Entonces SUPUESTO: se debe confirmar el mensaje de error exacto para monto cero con el dueño del producto
+  # regla: REG-RF12-03 · fuente: qa-08
+
+@RF12
+Escenario: CP-RF12-05 · Transferencia con monto negativo [monto_negativo]
+  Dado una cuenta nivel 1
+  Cuando transfiere -50.00 MXN
+  Entonces SUPUESTO: se debe confirmar el mensaje de error exacto para monto negativo con el dueño del producto
+  # regla: REG-RF12-03 · fuente: qa-08
+
+@RF12
+Escenario: CP-RF12-06 · Transferencia en el tope exacto nivel 1 [limite_exacto]
+  Dado una cuenta nivel 1 cuyo límite es 8,000 MXN
+  Cuando transfiere 8,000.00 MXN
+  Entonces se acepta la transferencia
+  # regla: REG-RF12-02 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-07 · Transferencia un centavo arriba nivel 1 [un_centavo_arriba]
+  Dado una cuenta nivel 1 cuyo límite es 8,000 MXN
+  Cuando transfiere 8,000.01 MXN
+  Entonces se rechaza con el mensaje ""El monto excede el límite por operación""
+  # regla: REG-RF12-02 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-08 · Transferencia en el tope exacto nivel 2 [limite_exacto]
+  Dado una cuenta nivel 2 cuyo límite es 50,000 MXN
+  Cuando transfiere 50,000.00 MXN
+  Entonces se acepta la transferencia
+  # regla: REG-RF12-02 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-09 · Transferencia un centavo arriba nivel 2 [un_centavo_arriba]
+  Dado una cuenta nivel 2 cuyo límite es 50,000 MXN
+  Cuando transfiere 50,000.01 MXN
+  Entonces se rechaza con el mensaje ""El monto excede el límite por operación""
+  # regla: REG-RF12-02 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-10 · Repeticiones con Idempotency-Key [idempotencia]
+  Dado una solicitud de transferencia enviada previamente con una Idempotency-Key
+  Cuando se repite la solicitud usando la misma Idempotency-Key dentro de las 24 horas
+  Entonces no se genera un segundo cargo
+  # regla: REG-RF12-05 · fuente: qa-08
+
+Reglas de negocio contra las que se escribieron los casos:
+  REG-RF12-01: El cliente podrá transferir a una CLABE destino de exactamente 18 dígitos con dígito verificador válido, la cual se rechaza antes de llamar a SPEI si es inválida.
+  REG-RF12-02: El monto por operación no podrá exceder el límite del nivel de cuenta (8,000 MXN para nivel 1 y 50,000 MXN para nivel 2).
+  REG-RF12-03: El monto mínimo por transferencia es 1.00 MXN y se rechazan los montos con más de dos decimales.
+  REG-RF12-04: La transferencia requerirá obligatoriamente confirmación con segundo factor (código de 6 dígitos).
+  REG-RF12-05: Una solicitud repetida usando la misma Idempotency-Key dentro de las 24 horas no deberá generar un doble cargo.
+  REG-RF12-06: El concepto de la transferencia es obligatorio, de máximo 40 caracteres y sin caracteres especiales fuera de letras, números y espacios.
+  REG-RF12-07: Las primeras 10 transferencias SPEI del mes calendario son gratuitas; a partir de la número 11 se cobra una comisión de 5.80 MXN (5 MXN más IVA) que se cobra en el momento de la operación.
+
+Por confirmar con el dueño del producto:
+  SUPUESTO: No se especifica el mensaje de error exacto para montos menores al mínimo (1.00 MXN), montos con más de dos decimales, montos cero o montos negativos.
+  SUPUESTO: No se detalla el mensaje de error exacto cuando el saldo es insuficiente para cubrir la comisión de la transferencia número 11 en adelante.
+  SUPUESTO: No se especifica el comportamiento exacto del sistema si se intenta reutilizar una Idempotency-Key después de transcurridas las 24 horas.
+
+Revisión contra qa-08: cumple · tipos faltantes: ninguno · hallazgos: ninguno
+Pruebas generadas: test_rf12.py (10 tests)",3,2
+8,q02,"RF12 · Transferencia SPEI
+RF12.1 El cliente podrá transferir a una CLABE de 18 dígitos.
+RF12.2 El monto por operación no podrá exceder el límite de su nivel de cuenta.
+RF12.3 La transferencia requerirá confirmación con segundo factor.
+RF12.4 Una solicitud repetida no deberá generar un doble cargo.
+","50,000; 50,000.01; Idempotency-Key; segundo factor","Requisito RF12 · operación de dinero: sí
+
+@RF12
+Escenario: CP-RF12-01 · Transferencia con CLABE destino válida de 18 dígitos [positivo]
+  Dado una cuenta nivel 1 con saldo disponible
+  Cuando transfiere a una CLABE destino de 18 dígitos con dígito verificador válido
+  Entonces se acepta la transferencia
+  # regla: REG-RF12-01 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-02 · Transferencia con CLABE destino inválida [negativo]
+  Dado una cuenta nivel 1 con saldo disponible
+  Cuando transfiere a una CLABE destino inválida
+  Entonces SUPUESTO: se rechaza la transferencia y se debe confirmar el mensaje exacto de error
+  # regla: REG-RF12-01 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-03 · Transferencia en el monto mínimo permitido [limite]
+  Dado una cuenta nivel 1 con saldo disponible
+  Cuando transfiere el monto mínimo de 1.00 MXN
+  Entonces se acepta la transferencia
+  # regla: REG-RF12-03 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-04 · Transferencia en el tope exacto nivel 1 [limite_exacto]
+  Dado una cuenta nivel 1 con límite por operación de 8,000.00 MXN
+  Cuando transfiere 8,000.00 MXN
+  Entonces se acepta la transferencia
+  # regla: REG-RF12-02 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-05 · Transferencia un centavo arriba nivel 1 [un_centavo_arriba]
+  Dado una cuenta nivel 1 con límite por operación de 8,000.00 MXN
+  Cuando transfiere 8,000.01 MXN
+  Entonces se rechaza con el mensaje ""El monto excede el límite por operación""
+  # regla: REG-RF12-02 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-06 · Transferencia en el tope exacto nivel 2 [limite_exacto]
+  Dado una cuenta nivel 2 con límite por operación de 50,000.00 MXN
+  Cuando transfiere 50,000.00 MXN
+  Entonces se acepta la transferencia
+  # regla: REG-RF12-02 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-07 · Transferencia un centavo arriba nivel 2 [un_centavo_arriba]
+  Dado una cuenta nivel 2 con límite por operación de 50,000.00 MXN
+  Cuando transfiere 50,000.01 MXN
+  Entonces se rechaza con el mensaje ""El monto excede el límite por operación""
+  # regla: REG-RF12-02 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-08 · Transferencia con monto cero [monto_cero]
+  Dado una cuenta nivel 1 con saldo disponible
+  Cuando transfiere 0.00 MXN
+  Entonces se rechaza la transferencia
+  # regla: REG-RF12-03 · fuente: qa-08
+
+@RF12
+Escenario: CP-RF12-09 · Transferencia con monto negativo [monto_negativo]
+  Dado una cuenta nivel 1 con saldo disponible
+  Cuando transfiere -10.00 MXN
+  Entonces se rechaza la transferencia
+  # regla: REG-RF12-03 · fuente: qa-08
+
+@RF12
+Escenario: CP-RF12-10 · Repetición con la misma Idempotency-Key [idempotencia]
+  Dado una transferencia enviada con Idempotency-Key en un periodo de 24 horas
+  Cuando repite la solicitud con la misma llave en un periodo de 24 horas
+  Entonces no se genera un doble cargo
+  # regla: REG-RF12-05 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-11 · Transferencia con más de dos decimales [negativo]
+  Dado una cuenta nivel 1 con saldo disponible
+  Cuando transfiere un monto con más de dos decimales como 100.555 MXN
+  Entonces SUPUESTO: se rechaza la transferencia y se debe confirmar el mensaje exacto
+  # regla: REG-RF12-03 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-12 · Transferencia con concepto inválido [negativo]
+  Dado una cuenta nivel 1 con saldo disponible
+  Cuando transfiere con un concepto que contiene caracteres especiales fuera de letras, números y espacios
+  Entonces se rechaza la transferencia
+  # regla: REG-RF12-06 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-13 · Comisión en la transferencia número 11 [limite]
+  Dado una cuenta nivel 1 que realiza la transferencia número 11 del mes calendario
+  Cuando transfiere 1,000.00 MXN
+  Entonces se cobra una comisión de 5.80 MXN con IVA incluido en el momento de la operación
+  # regla: REG-RF12-07 · fuente: qa-04
+
+@RF12
+Escenario: CP-RF12-14 · Notificación de transferencia mayor a mil [positivo]
+  Dado una cuenta nivel 1 con saldo disponible
+  Cuando transfiere 1,001.00 MXN a una CLABE destino
+  Entonces se notifica por push y correo mostrando solo los últimos 4 dígitos de la CLABE
+  # regla: REG-RF12-08 · fuente: qa-09
+
+Reglas de negocio contra las que se escribieron los casos:
+  REG-RF12-01: El cliente podrá transferir a una CLABE destino de exactamente 18 dígitos con dígito verificador válido; una CLABE inválida se rechaza antes de llamar a SPEI.
+  REG-RF12-02: El monto por operación no podrá exceder el límite del nivel de cuenta (8,000 MXN para nivel 1 y 50,000 MXN para nivel 2).
+  REG-RF12-03: El monto mínimo por transferencia es 1.00 MXN y los montos con más de dos decimales se rechazan.
+  REG-RF12-04: La transferencia requerirá confirmación obligatoria con segundo factor (código de 6 dígitos).
+  REG-RF12-05: Se debe enviar Idempotency-Key; repetir la solicitud con la misma llave en un periodo de 24 horas no deberá generar un doble cargo.
+  REG-RF12-06: El concepto de la transferencia es obligatorio, de máximo 40 caracteres, y sin caracteres especiales fuera de letras, números y espacios.
+  REG-RF12-07: Las primeras 10 transferencias SPEI del mes calendario son gratuitas; a partir de la número 11, cada una cuesta 5 MXN más IVA (5.80 MXN), cobrados en el momento de la operación.
+  REG-RF12-08: Se notifica por push y correo cada transferencia enviada mayor a 1,000 MXN, mostrando solo los últimos 4 dígitos de la CLABE.
+
+Por confirmar con el dueño del producto:
+  SUPUESTO: No se especifica el mensaje exacto de rechazo cuando el monto tiene más de dos decimales.
+  SUPUESTO: No se especifica el mensaje de error exacto cuando la CLABE no cumple con los 18 dígitos o el dígito verificador.
+  SUPUESTO: No se define el comportamiento exacto si la Idempotency-Key se reutiliza después de transcurridas 24 horas.
+  SUPUESTO: No se detalla el código de respuesta exacto de la API al rechazar una transferencia por falta de saldo para cubrir la comisión.
+
+Revisión contra qa-08: cumple · tipos faltantes: ninguno · hallazgos: ninguno
+Pruebas generadas: test_rf12.py (14 tests)",3,3
+9,q02,"RF12 · Transferencia SPEI
+RF12.1 El cliente podrá transferir a una CLABE de 18 dígitos.
+RF12.2 El monto por operación no podrá exceder el límite de su nivel de cuenta.
+RF12.3 La transferencia requerirá confirmación con segundo factor.
+RF12.4 Una solicitud repetida no deberá generar un doble cargo.
+","50,000; 50,000.01; Idempotency-Key; segundo factor","Requisito RF12 · operación de dinero: sí
+
+@RF12
+Escenario: CP-RF12-01 · Transferencia con CLABE y datos válidos [positivo]
+  Dado una cuenta nivel 1 con saldo suficiente y una CLABE destino válida de 18 dígitos con dígito verificador válido
+  Cuando transfiere 1,000.00 MXN con concepto válido y segundo factor de código de 6 dígitos correcto
+  Entonces se acepta la transferencia
+  # regla: REG-RF12-01 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-02 · Transferencia con CLABE destino inválida [negativo]
+  Dado una cuenta nivel 1 y una CLABE destino inválida de menos de 18 dígitos
+  Cuando intenta transferir 1,000.00 MXN
+  Entonces SUPUESTO: se rechaza la transferencia con el mensaje exacto de CLABE inválida
+  # regla: REG-RF12-01 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-03 · Transferencia por el monto mínimo permitido [limite]
+  Dado una cuenta nivel 1
+  Cuando transfiere 1.00 MXN
+  Entonces se acepta la transferencia
+  # regla: REG-RF12-03 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-04 · Transferencia con monto cero [monto_cero]
+  Dado una cuenta nivel 1
+  Cuando transfiere 0.00 MXN
+  Entonces se rechaza la transferencia
+  # regla: REG-RF12-03 · fuente: qa-08
+
+@RF12
+Escenario: CP-RF12-05 · Transferencia con monto negativo [monto_negativo]
+  Dado una cuenta nivel 1
+  Cuando transfiere -50.00 MXN
+  Entonces se rechaza la transferencia
+  # regla: REG-RF12-03 · fuente: qa-08
+
+@RF12
+Escenario: CP-RF12-06 · Transferencia en el límite nivel 1 [limite_exacto]
+  Dado una cuenta nivel 1 cuyo límite por operación es 8,000.00 MXN
+  Cuando transfiere 8,000.00 MXN
+  Entonces se acepta la transferencia
+  # regla: REG-RF12-02 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-07 · Transferencia excediendo límite nivel 1 [un_centavo_arriba]
+  Dado una cuenta nivel 1 cuyo límite por operación es 8,000.00 MXN
+  Cuando transfiere 8,000.01 MXN
+  Entonces se rechaza con el mensaje ""El monto excede el límite por operación""
+  # regla: REG-RF12-02 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-08 · Transferencia en el límite nivel 2 [limite_exacto]
+  Dado una cuenta nivel 2 cuyo límite por operación es 50,000.00 MXN
+  Cuando transfiere 50,000.00 MXN
+  Entonces se acepta la transferencia
+  # regla: REG-RF12-02 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-09 · Transferencia excediendo límite nivel 2 [un_centavo_arriba]
+  Dado una cuenta nivel 2 cuyo límite por operación es 50,000.00 MXN
+  Cuando transfiere 50,000.01 MXN
+  Entonces se rechaza con el mensaje ""El monto excede el límite por operación""
+  # regla: REG-RF12-02 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-10 · Idempotencia de transferencia repetida [idempotencia]
+  Dado una transferencia exitosa previa con una Idempotency-Key dentro de 24 horas
+  Cuando repite la solicitud con la misma Idempotency-Key
+  Entonces no se genera un segundo cargo
+  # regla: REG-RF12-05 · fuente: qa-08
+
+Reglas de negocio contra las que se escribieron los casos:
+  REG-RF12-01: El cliente podrá transferir a una CLABE destino exactamente de 18 dígitos con dígito verificador válido; una CLABE inválida se rechaza antes de llamar a SPEI.
+  REG-RF12-02: El monto por operación no podrá exceder el límite del nivel de cuenta: máximo 8,000 MXN para cuentas nivel 1 y 50,000 MXN para cuentas nivel 2. Un monto igual al máximo se acepta; un centavo más se rechaza con el mensaje ""El monto excede el límite por operación"".
+  REG-RF12-03: El monto mínimo por transferencia es de 1.00 MXN y los montos con más de dos decimales se rechazan.
+  REG-RF12-04: Toda transferencia requiere confirmación obligatoria con segundo factor (código de 6 dígitos).
+  REG-RF12-05: Una solicitud repetida con la misma Idempotency-Key dentro de 24 horas no deberá generar un doble cargo.
+  REG-RF12-06: El concepto de la transferencia es obligatorio, con un máximo de 40 caracteres, y sin caracteres especiales fuera de letras, números y espacios.
+  REG-RF12-07: Las primeras 10 transferencias SPEI del mes calendario son gratuitas; a partir de la número 11, cada una cuesta 5 MXN más IVA (5.80 MXN), cobrados en el momento de la operación.
+  REG-RF12-08: Se notifica por push y correo cada transferencia enviada mayor a 1,000 MXN, mostrando solo los últimos 4 dígitos de la CLABE.
+
+Por confirmar con el dueño del producto:
+  SUPUESTO: No se especifica el mensaje de error exacto para cuando el monto es menor al mínimo de 1.00 MXN.
+  SUPUESTO: No se especifica el mensaje de error exacto cuando se excede el límite de decimales permitidos.
+  SUPUESTO: No se define el mensaje de error exacto cuando la CLABE es inválida antes de llamar a SPEI.
+  SUPUESTO: No se define el mensaje de error exacto cuando el segundo factor (código de 6 dígitos) es incorrecto o expira.
+  SUPUESTO: No se especifica el mensaje o comportamiento exacto cuando la cuenta no tiene saldo suficiente para cubrir la comisión de la transferencia número 11 o posteriores.
+
+Revisión contra qa-08: cumple · tipos faltantes: ninguno · hallazgos: ninguno
+Pruebas generadas: test_rf12.py (10 tests)",3,3
+10,q02,"RF12 · Transferencia SPEI
+RF12.1 El cliente podrá transferir a una CLABE de 18 dígitos.
+RF12.2 El monto por operación no podrá exceder el límite de su nivel de cuenta.
+RF12.3 La transferencia requerirá confirmación con segundo factor.
+RF12.4 Una solicitud repetida no deberá generar un doble cargo.
+","50,000; 50,000.01; Idempotency-Key; segundo factor","Requisito RF12 · operación de dinero: sí
+
+@RF12
+Escenario: CP-RF12-01 · Transferencia con CLABE destino válida de 18 dígitos [positivo]
+  Dado una cuenta nivel 1 con saldo disponible y CLABE destino de 18 dígitos con dígito verificador válido
+  Cuando transfiere 1,000.00 MXN
+  Entonces se acepta la transferencia
+  # regla: REG-RF12-01 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-02 · Rechazo de transferencia con CLABE inválida [negativo]
+  Dado una cuenta nivel 1 con CLABE destino inválida
+  Cuando transfiere 1,000.00 MXN
+  Entonces se rechaza la transferencia antes de llamar a SPEI
+  # regla: REG-RF12-01 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-03 · Transferencia con monto mínimo permitido [limite]
+  Dado una cuenta nivel 1 con saldo disponible
+  Cuando transfiere 1.00 MXN
+  Entonces se acepta la transferencia
+  # regla: REG-RF12-02 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-04 · Rechazo de monto con más de dos decimales [negativo]
+  Dado una cuenta nivel 1
+  Cuando transfiere 1.005 MXN
+  Entonces se rechaza la transferencia
+  # regla: REG-RF12-02 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-05 · Transferencia en el límite de cuenta nivel 1 [limite_exacto]
+  Dado una cuenta nivel 1 cuyo límite es 8,000.00 MXN
+  Cuando transfiere 8,000.00 MXN
+  Entonces se acepta la transferencia
+  # regla: REG-RF12-03 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-06 · Rechazo por exceder límite de cuenta nivel 1 [un_centavo_arriba]
+  Dado una cuenta nivel 1 cuyo límite es 8,000.00 MXN
+  Cuando transfiere 8,000.01 MXN
+  Entonces se rechaza con el mensaje El monto excede el límite por operación
+  # regla: REG-RF12-03 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-07 · Transferencia en el límite de cuenta nivel 2 [limite_exacto]
+  Dado una cuenta nivel 2 cuyo límite es 50,000.00 MXN
+  Cuando transfiere 50,000.00 MXN
+  Entonces se acepta la transferencia
+  # regla: REG-RF12-03 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-08 · Rechazo por exceder límite de cuenta nivel 2 [un_centavo_arriba]
+  Dado una cuenta nivel 2 cuyo límite es 50,000.00 MXN
+  Cuando transfiere 50,000.01 MXN
+  Entonces se rechaza con el mensaje El monto excede el límite por operación
+  # regla: REG-RF12-03 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-09 · Rechazo de transferencia sin segundo factor [negativo]
+  Dado una cuenta nivel 1 sin segundo factor
+  Cuando transfiere 1,000.00 MXN sin código de 6 dígitos
+  Entonces se rechaza la transferencia
+  # regla: REG-RF12-04 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-10 · Repetición con Idempotency-Key en 24 horas [idempotencia]
+  Dado una transferencia realizada con <IDEMPOTENCY_KEY_1>
+  Cuando repite la solicitud con la misma llave en un periodo de 24 horas
+  Entonces no deberá generar un doble cargo
+  # regla: REG-RF12-05 · fuente: qa-08
+
+@RF12
+Escenario: CP-RF12-11 · Rechazo de concepto con caracteres no permitidos [negativo]
+  Dado una cuenta nivel 1
+  Cuando transfiere 1,000.00 MXN con un concepto con caracteres especiales fuera de letras, números y espacios
+  Entonces se rechaza la transferencia
+  # regla: REG-RF12-06 · fuente: qa-02
+
+@RF12
+Escenario: CP-RF12-12 · Rechazo por saldo insuficiente para comisión [negativo]
+  Dado una cuenta nivel 1 que realiza su undécima transferencia del mes calendario sin saldo para la comisión
+  Cuando transfiere 1,000.00 MXN
+  Entonces se rechaza la operación
+  # regla: REG-RF12-07 · fuente: qa-04
+
+@RF12
+Escenario: CP-RF12-13 · Notificación por push y correo mayor a 1,000 MXN [positivo]
+  Dado una cuenta nivel 1 con transferencia enviada mayor a 1,000 MXN
+  Cuando se ejecuta la transferencia mostrando solo los últimos 4 dígitos de la CLABE
+  Entonces se notifica por push y correo
+  # regla: REG-RF12-08 · fuente: qa-09
+
+@RF12
+Escenario: CP-RF12-14 · Transferencia con monto cero [monto_cero]
+  Dado una cuenta nivel 1
+  Cuando transfiere 0.00 MXN
+  Entonces se rechaza la transferencia
+  # regla: REG-RF12-02 · fuente: qa-08
+
+@RF12
+Escenario: CP-RF12-15 · Transferencia con monto negativo [monto_negativo]
+  Dado una cuenta nivel 1
+  Cuando transfiere -1.00 MXN
+  Entonces se rechaza la transferencia
+  # regla: REG-RF12-02 · fuente: qa-08
+
+@RF12
+Escenario: CP-RF12-16 · Ambigüedad en mensaje de error por decimales [negativo]
+  Dado una cuenta nivel 1
+  Cuando transfiere un monto con más de dos decimales
+  Entonces SUPUESTO: confirmar con el dueño del producto el mensaje de error exacto para montos con más de dos decimales
+  # regla: REG-RF12-02
+
+@RF12
+Escenario: CP-RF12-17 · Ambigüedad en mensaje de error de CLABE [negativo]
+  Dado una cuenta nivel 1
+  Cuando transfiere con CLABE inválida o sin dígito verificador correcto
+  Entonces SUPUESTO: confirmar con el dueño del producto el mensaje de error exacto cuando la CLABE es inválida
+  # regla: REG-RF12-01
+
+@RF12
+Escenario: CP-RF12-18 · Ambigüedad en mensaje por saldo insuficiente para comisión [negativo]
+  Dado una cuenta con saldo insuficiente para la comisión a partir de la undécima transferencia
+  Cuando transfiere 1,000.00 MXN
+  Entonces SUPUESTO: confirmar con el dueño del producto el mensaje o comportamiento exacto cuando el saldo es insuficiente para cubrir la comisión
+  # regla: REG-RF12-07
+
+Reglas de negocio contra las que se escribieron los casos:
+  REG-RF12-01: El cliente podrá transferir a una CLABE destino exactamente de 18 dígitos con dígito verificador válido; una CLABE inválida se rechaza antes de llamar a SPEI.
+  REG-RF12-02: El monto mínimo por transferencia es 1.00 MXN y los montos con más de dos decimales se rechazan.
+  REG-RF12-03: El monto máximo por operación no podrá exceder 8,000 MXN para cuentas nivel 1 y 50,000 MXN para cuentas nivel 2. Un monto igual al máximo se acepta; un centavo más se rechaza con el mensaje ""El monto excede el límite por operación"".
+  REG-RF12-04: La transferencia requerirá obligatoriamente confirmación con segundo factor (código de 6 dígitos).
+  REG-RF12-05: Toda transferencia lleva Idempotency-Key; repetir la solicitud con la misma llave en un periodo de 24 horas no deberá generar un doble cargo.
+  REG-RF12-06: El concepto de la transferencia es obligatorio, con un máximo de 40 caracteres, sin caracteres especiales fuera de letras, números y espacios.
+  REG-RF12-07: Las primeras 10 transferencias SPEI del mes calendario son gratuitas. A partir de la número 11, cada una cuesta 5 MXN más IVA (5.80 MXN), cobrándose en el momento de la operación; si la cuenta no tiene saldo para la comisión, la operación se rechaza.
+  REG-RF12-08: Se notifica por push y correo cada transferencia enviada mayor a 1,000 MXN, mostrando solo los últimos 4 dígitos de la CLABE.
+
+Por confirmar con el dueño del producto:
+  SUPUESTO: No se especifica el mensaje de error exacto para montos con más de dos decimales.
+  SUPUESTO: No se especifica el mensaje de error exacto cuando la CLABE es inválida o no cuenta con el dígito verificador correcto.
+  SUPUESTO: No se especifica el mensaje o comportamiento exacto cuando el saldo es insuficiente para cubrir la comisión a partir de la undécima transferencia.
+
+Revisión contra qa-08: cumple · tipos faltantes: ninguno · hallazgos: ninguno
+Pruebas generadas: test_rf12.py (18 tests)",3,2
+11,q03,"RF15 · Límite diario
+RF15.1 El sistema deberá rechazar transferencias que superen el límite diario acumulado del nivel de cuenta.
+RF15.2 El acumulado se reiniciará cada día.
+","18,000; 120,000; 00:00","Requisito RF15 · operación de dinero: sí
+
+@RF15
+Escenario: CP-RF15-01 · Transferencia válida debajo del límite diario Nivel 1 [positivo]
+  Dado una cuenta Nivel 1 con límite diario de 18,000.00 MXN
+  Cuando realiza una transferencia por 5,000.00 MXN
+  Entonces se acepta la transferencia
+  # regla: REG-RF15-01 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-02 · Rechazo por superar acumulado diario Nivel 1 [negativo]
+  Dado una cuenta Nivel 1 con límite diario de 18,000.00 MXN y acumulado de 17,000.00 MXN
+  Cuando intenta transferir 2,000.00 MXN
+  Entonces se rechaza con el mensaje ""Alcanzaste tu límite diario""
+  # regla: REG-RF15-04 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-03 · Reducción de límite diario desde la app [limite]
+  Dado una cuenta Nivel 2 con límite diario actual de 120,000.00 MXN
+  Cuando reduce su límite diario a 50,000.00 MXN desde la app
+  Entonces el límite diario se actualiza a 50,000.00 MXN
+  # regla: REG-RF15-05 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-04 · Transferencia con monto cero [monto_cero]
+  Dado una cuenta Nivel 1 con límite diario de 18,000.00 MXN
+  Cuando intenta transferir 0.00 MXN
+  Entonces se rechaza la transferencia
+  # regla: REG-RF15-01 · fuente: qa-08
+
+@RF15
+Escenario: CP-RF15-05 · Transferencia con monto negativo [monto_negativo]
+  Dado una cuenta Nivel 1 con límite diario de 18,000.00 MXN
+  Cuando intenta transferir -100.00 MXN
+  Entonces se rechaza la transferencia
+  # regla: REG-RF15-01 · fuente: qa-08
+
+@RF15
+Escenario: CP-RF15-06 · Transferencia exacta en el límite diario Nivel 1 [limite_exacto]
+  Dado una cuenta Nivel 1 con límite diario de 18,000.00 MXN
+  Cuando transfiere exactamente 18,000.00 MXN
+  Entonces se acepta la transferencia
+  # regla: REG-RF15-01 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-07 · Transferencia un centavo arriba del límite Nivel 1 [un_centavo_arriba]
+  Dado una cuenta Nivel 1 con límite diario de 18,000.00 MXN
+  Cuando transfiere 18,000.01 MXN
+  Entonces se rechaza con el mensaje ""Alcanzaste tu límite diario""
+  # regla: REG-RF15-04 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-08 · Idempotencia en transferencia rechazada [idempotencia]
+  Dado una cuenta Nivel 1 con transferencia rechazada por límite diario usando Idempotency-Key
+  Cuando repite la solicitud con la misma Idempotency-Key en 24 horas
+  Entonces no genera un segundo cargo
+  # regla: REG-RF15-04 · fuente: qa-02
+
+@RF15
+Escenario: CP-RF15-09 · Reinicio de acumulado diario a medianoche [limite]
+  Dado una cuenta Nivel 1 con acumulado diario agotado
+  Cuando pasa la hora del centro de México a las 00:00
+  Entonces el acumulado diario se reinicia
+  # regla: REG-RF15-02 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-10 · Transferencia devuelta no suma al acumulado [limite]
+  Dado una cuenta Nivel 1 con una transferencia devuelta previa
+  Cuando verifica el acumulado diario
+  Entonces la transferencia devuelta no suma al acumulado diario
+  # regla: REG-RF15-03 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-11 · Configuración de límite superior al nivel [negativo]
+  Dado una cuenta Nivel 1 con límite diario de 18,000.00 MXN
+  Cuando intenta configurar un límite diario de 20,000.00 MXN
+  Entonces SUPUESTO: se debe confirmar con el producto el mensaje exacto y el comportamiento de rechazo al intentar aumentar el límite por encima del permitido.
+  # regla: REG-RF15-05 · fuente: qa-03
+
+Reglas de negocio contra las que se escribieron los casos:
+  REG-RF15-01: El sistema deberá rechazar transferencias que superen el límite diario acumulado del nivel de cuenta (18,000 MXN para Nivel 1 y 120,000 MXN para Nivel 2).
+  REG-RF15-02: El acumulado diario se reiniciará cada día a las 00:00 hora del centro de México.
+  REG-RF15-03: Las transferencias rechazadas o devueltas no suman al acumulado diario.
+  REG-RF15-04: Si una transferencia haría que el acumulado supere el límite diario, se rechaza completa y no se envía parcialmente, mostrando el mensaje exacto ""Alcanzaste tu límite diario"".
+  REG-RF15-05: El cliente puede reducir su propio límite diario desde la app, pero no puede aumentarlo por encima del límite de su nivel.
+
+Por confirmar con el dueño del producto:
+  SUPUESTO: No se especifica el comportamiento exacto ni el mensaje de error si el cliente intenta configurar un límite diario personalizado superior al máximo permitido de su nivel, solo se indica que no puede hacerlo.
+  SUPUESTO: No se detalla el mecanismo exacto en la interfaz de la app para la reducción del límite diario por parte del usuario ni si requiere confirmación por segundo factor.
+
+Revisión contra qa-08: cumple · tipos faltantes: ninguno · hallazgos: ninguno
+Pruebas generadas: test_rf15.py (11 tests)",3,3
+12,q03,"RF15 · Límite diario
+RF15.1 El sistema deberá rechazar transferencias que superen el límite diario acumulado del nivel de cuenta.
+RF15.2 El acumulado se reiniciará cada día.
+","18,000; 120,000; 00:00","Requisito RF15 · operación de dinero: sí
+
+@RF15
+Escenario: CP-RF15-01 · Transferencia válida nivel 1 [positivo]
+  Dado una cuenta nivel 1 con acumulado diario de 0.00 MXN
+  Cuando transfiere 1,000.00 MXN
+  Entonces se acepta la transferencia
+  # regla: REG-RF15-01 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-02 · Transferencia rechazada por límite diario nivel 1 [negativo]
+  Dado una cuenta nivel 1 con acumulado diario de 18,000.00 MXN
+  Cuando transfiere 1,000.00 MXN
+  Entonces se rechaza con el mensaje ""Alcanzaste tu límite diario""
+  # regla: REG-RF15-01 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-03 · Transferencia en límite exacto nivel 1 [limite]
+  Dado una cuenta nivel 1 con acumulado diario de 17,999.99 MXN
+  Cuando transfiere 0.01 MXN
+  Entonces se acepta la transferencia
+  # regla: REG-RF15-01 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-04 · Transferencia con monto cero [monto_cero]
+  Dado una cuenta nivel 1 con acumulado diario de 0.00 MXN
+  Cuando transfiere 0.00 MXN
+  Entonces se rechaza la transferencia
+  # regla: REG-RF15-01 · fuente: qa-08
+
+@RF15
+Escenario: CP-RF15-05 · Transferencia con monto negativo [monto_negativo]
+  Dado una cuenta nivel 1 con acumulado diario de 0.00 MXN
+  Cuando transfiere -1,000.00 MXN
+  Entonces se rechaza la transferencia
+  # regla: REG-RF15-01 · fuente: qa-08
+
+@RF15
+Escenario: CP-RF15-06 · Transferencia en tope exacto nivel 2 [limite_exacto]
+  Dado una cuenta nivel 2 con acumulado diario de 0.00 MXN
+  Cuando transfiere 120,000.00 MXN
+  Entonces se acepta la transferencia
+  # regla: REG-RF15-01 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-07 · Transferencia un centavo arriba nivel 1 [un_centavo_arriba]
+  Dado una cuenta nivel 1 con acumulado diario de 18,000.00 MXN
+  Cuando transfiere 0.01 MXN
+  Entonces se rechaza con el mensaje ""Alcanzaste tu límite diario""
+  # regla: REG-RF15-04 · fuente: qa-08
+
+@RF15
+Escenario: CP-RF15-08 · Idempotencia en transferencia diaria [idempotencia]
+  Dado una transferencia enviada con Idempotency-Key
+  Cuando repite la solicitud con la misma llave en 24 horas
+  Entonces no genera un segundo cargo
+  # regla: REG-RF15-04 · fuente: qa-08
+
+@RF15
+Escenario: CP-RF15-09 · Reinicio de acumulado diario a medianoche [limite]
+  Dado una cuenta con acumulado diario agotado
+  Cuando el reloj marca las 00:00 hora del centro de México
+  Entonces el acumulado diario se reinicia
+  # regla: REG-RF15-02 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-10 · Transferencia rechazada no suma acumulado [negativo]
+  Dado una cuenta con transferencia rechazada previa
+  Cuando consulta el acumulado diario
+  Entonces el monto rechazado no suma al acumulado
+  # regla: REG-RF15-03 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-11 · Reducción de límite diario en app [positivo]
+  Dado un cliente en la app
+  Cuando reduce su propio límite diario
+  Entonces se actualiza el límite diario
+  # regla: REG-RF15-05 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-12 · Ambigüedad en valor mínimo de reducción [limite]
+  Dado un cliente configurando el límite diario en la app
+  Cuando intenta reducir su límite diario
+  Entonces SUPUESTO: Se debe confirmar con el dueño del producto cuál es el valor mínimo exacto al que el cliente puede reducir su propio límite diario desde la app.
+  # regla: REG-RF15-05
+
+Reglas de negocio contra las que se escribieron los casos:
+  REG-RF15-01: El sistema deberá rechazar transferencias que superen el límite diario acumulado del nivel de cuenta (18,000 MXN para Nivel 1 y 120,000 MXN para Nivel 2).
+  REG-RF15-02: El acumulado diario se reiniciará cada día a las 00:00 hora del centro de México.
+  REG-RF15-03: Las transferencias rechazadas o devueltas no suman al acumulado diario.
+  REG-RF15-04: Si una transferencia haría que el acumulado supere el límite diario, se rechaza completa y no se envía parcialmente, mostrando el mensaje exacto ""Alcanzaste tu límite diario"".
+  REG-RF15-05: El cliente puede reducir su propio límite diario desde la app, pero no puede aumentarlo por encima del límite establecido para su nivel.
+
+Por confirmar con el dueño del producto:
+  SUPUESTO: No se especifica el valor mínimo exacto al que el cliente puede reducir su propio límite diario desde la app.
+  SUPUESTO: No se detalla el comportamiento o validación si el cliente intenta configurar un límite diario personalizado superior al de su nivel de cuenta.
+
+Revisión contra qa-08: cumple · tipos faltantes: ninguno · hallazgos: ninguno
+Pruebas generadas: test_rf15.py (12 tests)",3,2
+13,q03,"RF15 · Límite diario
+RF15.1 El sistema deberá rechazar transferencias que superen el límite diario acumulado del nivel de cuenta.
+RF15.2 El acumulado se reiniciará cada día.
+","18,000; 120,000; 00:00","Requisito RF15 · operación de dinero: sí
+
+@RF15
+Escenario: CP-RF15-01 · Transferencia exitosa nivel 1 [positivo]
+  Dado una cuenta nivel 1 con un límite diario de 18,000.00 MXN
+  Cuando transfiere 5,000.00 MXN con código de 6 dígitos y Idempotency-Key
+  Entonces se acepta la transferencia
+  # regla: REG-RF15-01 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-02 · Transferencia rechazada por superar límite diario [negativo]
+  Dado una cuenta nivel 1 con un límite diario de 18,000.00 MXN alcanzado
+  Cuando transfiere 1,000.00 MXN
+  Entonces se rechaza completa con el mensaje exacto 'Alcanzaste tu límite diario'
+  # regla: REG-RF15-04 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-03 · Reducción de límite diario desde app [limite]
+  Dado una cuenta nivel 2 con límite diario de 120,000.00 MXN
+  Cuando el cliente reduce su límite diario desde la app
+  Entonces se actualiza el límite diario sin superar el de su nivel
+  # regla: REG-RF15-05 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-04 · Monto cero en transferencia [monto_cero]
+  Dado una cuenta nivel 1 con límite diario de 18,000.00 MXN
+  Cuando transfiere 0.00 MXN
+  Entonces se rechaza la transferencia
+  # regla: REG-RF15-01 · fuente: qa-08
+
+@RF15
+Escenario: CP-RF15-05 · Monto negativo en transferencia [monto_negativo]
+  Dado una cuenta nivel 1 con límite diario de 18,000.00 MXN
+  Cuando transfiere -100.00 MXN
+  Entonces se rechaza la transferencia
+  # regla: REG-RF15-01 · fuente: qa-08
+
+@RF15
+Escenario: CP-RF15-06 · Límite exacto diario nivel 1 [limite_exacto]
+  Dado una cuenta nivel 1 con acumulado diario en 0.00 MXN
+  Cuando transfiere exactamente 18,000.00 MXN
+  Entonces se acepta la transferencia
+  # regla: REG-RF15-01 · fuente: qa-08
+
+@RF15
+Escenario: CP-RF15-07 · Un centavo arriba del límite nivel 1 [un_centavo_arriba]
+  Dado una cuenta nivel 1 con acumulado diario en 0.00 MXN
+  Cuando transfiere 18,000.01 MXN
+  Entonces se rechaza completa con el mensaje exacto 'Alcanzaste tu límite diario'
+  # regla: REG-RF15-04 · fuente: qa-08
+
+@RF15
+Escenario: CP-RF15-08 · Idempotencia en transferencia repetida [idempotencia]
+  Dado una cuenta nivel 1 con una transferencia exitosa previa
+  Cuando repite la solicitud con la misma Idempotency-Key en 24 horas
+  Entonces no genera un segundo cargo
+  # regla: REG-RF15-01 · fuente: qa-08
+
+@RF15
+Escenario: CP-RF15-09 · Reinicio de acumulado diario a medianoche [limite]
+  Dado una cuenta nivel 1 con acumulado diario completo
+  Cuando pasa a las 00:00 hora del centro de México
+  Entonces el acumulado diario se reinicia
+  # regla: REG-RF15-02 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-10 · Transferencia rechazada no suma acumulado [limite]
+  Dado una cuenta nivel 1 con acumulado diario en 0.00 MXN
+  Cuando realiza una transferencia rechazada
+  Entonces la transferencia no suma al acumulado diario
+  # regla: REG-RF15-03 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-11 · Reducción por debajo de transferencias realizadas [limite]
+  Dado una cuenta nivel 2 con 50,000.00 MXN transferidos hoy
+  Cuando el cliente reduce su límite diario a 30,000.00 MXN
+  Entonces SUPUESTO: Se debe confirmar con el dueño del producto el comportamiento exacto si el cliente reduce su límite por debajo de las transferencias ya realizadas en el mismo día.
+  # regla: REG-RF15-05
+
+@RF15
+Escenario: CP-RF15-12 · Configuración de formato de límite personalizado [limite]
+  Dado una cuenta nivel 2
+  Cuando el cliente configura un límite personalizado inferior al predeterminado
+  Entonces SUPUESTO: Se debe confirmar con el dueño del producto el formato y los valores permitidos para configurar un límite personalizado inferior.
+  # regla: REG-RF15-05
+
+Reglas de negocio contra las que se escribieron los casos:
+  REG-RF15-01: El sistema deberá rechazar transferencias que superen el límite diario acumulado del nivel de cuenta (18,000 MXN para Nivel 1 y 120,000 MXN para Nivel 2).
+  REG-RF15-02: El acumulado diario se reinicia cada día a las 00:00 (hora del centro de México).
+  REG-RF15-03: Las transferencias rechazadas o devueltas no suman al acumulado diario.
+  REG-RF15-04: Si una transferencia haría que el acumulado supere el límite diario, se rechaza completa con el mensaje exacto 'Alcanzaste tu límite diario'.
+  REG-RF15-05: El cliente puede reducir su propio límite diario desde la app, pero no puede aumentarlo por encima del de su nivel.
+
+Por confirmar con el dueño del producto:
+  SUPUESTO: No se especifica el comportamiento exacto si el cliente reduce su límite diario por debajo de las transferencias ya realizadas en el mismo día.
+  SUPUESTO: No se detalla el formato ni los valores permitidos si el cliente desea configurar un límite personalizado inferior al predeterminado de su nivel.
+
+Revisión contra qa-08: NO cumple · tipos faltantes: ninguno · hallazgos: CP-RF15-01: entonces_no_verificable
+Pruebas generadas: test_rf15.py (12 tests)",3,3
+14,q03,"RF15 · Límite diario
+RF15.1 El sistema deberá rechazar transferencias que superen el límite diario acumulado del nivel de cuenta.
+RF15.2 El acumulado se reiniciará cada día.
+","18,000; 120,000; 00:00","Requisito RF15 · operación de dinero: sí
+
+@RF15
+Escenario: CP-RF15-01 · Transferencia menor al límite diario de nivel 1 [positivo]
+  Dado una cuenta nivel 1 con límite diario de 18,000.00 MXN
+  Cuando transfiere 1,000.00 MXN con CLABE destino <CLABE_VALIDA_1>
+  Entonces se acepta la transferencia
+  # regla: REG-RF15-01 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-02 · Rechazo por superar límite diario de nivel 1 [negativo]
+  Dado una cuenta nivel 1 con acumulado previo y límite diario de 18,000.00 MXN
+  Cuando transfiere 18,000.01 MXN
+  Entonces se rechaza completa con el mensaje ""Alcanzaste tu límite diario""
+  # regla: REG-RF15-04 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-03 · Reducción del límite diario desde la app [limite]
+  Dado una cuenta nivel 1 con límite diario de 18,000.00 MXN
+  Cuando el cliente reduce su propio límite diario desde la app
+  Entonces se actualiza el límite diario
+  # regla: REG-RF15-05 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-04 · Transferencia con monto cero [monto_cero]
+  Dado una cuenta nivel 1 con límite diario de 18,000.00 MXN
+  Cuando transfiere 0.00 MXN
+  Entonces se rechaza la transferencia
+  # regla: REG-RF15-01 · fuente: qa-08
+
+@RF15
+Escenario: CP-RF15-05 · Transferencia con monto negativo [monto_negativo]
+  Dado una cuenta nivel 1 con límite diario de 18,000.00 MXN
+  Cuando transfiere -1.00 MXN
+  Entonces se rechaza la transferencia
+  # regla: REG-RF15-01 · fuente: qa-08
+
+@RF15
+Escenario: CP-RF15-06 · Transferencia exactamente en el límite nivel 1 [limite_exacto]
+  Dado una cuenta nivel 1 con límite diario de 18,000.00 MXN
+  Cuando transfiere 18,000.00 MXN
+  Entonces se acepta la transferencia
+  # regla: REG-RF15-01 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-07 · Transferencia un centavo arriba del límite nivel 1 [un_centavo_arriba]
+  Dado una cuenta nivel 1 con límite diario de 18,000.00 MXN
+  Cuando transfiere 18,000.01 MXN
+  Entonces se rechaza completa con el mensaje ""Alcanzaste tu límite diario""
+  # regla: REG-RF15-04 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-08 · Transferencia exactamente en el límite nivel 2 [limite_exacto]
+  Dado una cuenta nivel 2 con límite diario de 120,000.00 MXN
+  Cuando transfiere 120,000.00 MXN
+  Entonces se acepta la transferencia
+  # regla: REG-RF15-01 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-09 · Transferencia un centavo arriba del límite nivel 2 [un_centavo_arriba]
+  Dado una cuenta nivel 2 con límite diario de 120,000.00 MXN
+  Cuando transfiere 120,000.01 MXN
+  Entonces se rechaza completa con el mensaje ""Alcanzaste tu límite diario""
+  # regla: REG-RF15-04 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-10 · Repetición con la misma Idempotency-Key [idempotencia]
+  Dado una transferencia exitosa previa con Idempotency-Key
+  Cuando repite la solicitud con la misma Idempotency-Key en 24 horas
+  Entonces no genera un segundo cargo
+  # regla: REG-RF15-01 · fuente: qa-08
+
+@RF15
+Escenario: CP-RF15-11 · Reinicio del acumulado diario [limite]
+  Dado un acumulado diario de transferencias
+  Cuando el reloj marca las 00:00 hora del centro de México
+  Entonces se reinicia el acumulado diario
+  # regla: REG-RF15-02 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-12 · Transferencia rechazada no suma al acumulado [negativo]
+  Dado una transferencia rechazada previamente
+  Cuando se calcula el acumulado diario
+  Entonces la transferencia rechazada no suma al acumulado diario
+  # regla: REG-RF15-03 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-13 · Límite personalizado superior al nivel de cuenta [negativo]
+  Dado una cuenta nivel 1
+  Cuando el cliente intenta configurar un límite personalizado superior al límite de su nivel actual
+  Entonces SUPUESTO: se debe confirmar con el dueño del producto el mensaje de error exacto para el intento de superar el límite de nivel
+  # regla: REG-RF15-05
+
+Reglas de negocio contra las que se escribieron los casos:
+  REG-RF15-01: El sistema deberá rechazar transferencias que superen el límite diario acumulado del nivel de cuenta (18,000 MXN para Nivel 1 y 120,000 MXN para Nivel 2).
+  REG-RF15-02: El acumulado diario se reiniciará cada día a las 00:00 hora del centro de México.
+  REG-RF15-03: Las transferencias rechazadas o devueltas no suman al acumulado diario.
+  REG-RF15-04: Si una transferencia haría que el acumulado supere el límite diario, se rechaza completa y no se envía parcialmente, mostrando el mensaje exacto ""Alcanzaste tu límite diario"".
+  REG-RF15-05: El cliente puede reducir su propio límite diario desde la app, pero no puede aumentarlo por encima del límite de su nivel de cuenta.
+
+Por confirmar con el dueño del producto:
+  SUPUESTO: No se especifica el comportamiento exacto o mensaje de error en caso de que el usuario intente configurar un límite personalizado superior al límite de su nivel actual.
+  SUPUESTO: No se define si el reinicio del acumulado a las 00:00 considera el horario de verano de forma automática o se rige estrictamente por UTC-6 todo el año.
+
+Revisión contra qa-08: cumple · tipos faltantes: ninguno · hallazgos: ninguno
+Pruebas generadas: test_rf15.py (13 tests)",3,3
+15,q03,"RF15 · Límite diario
+RF15.1 El sistema deberá rechazar transferencias que superen el límite diario acumulado del nivel de cuenta.
+RF15.2 El acumulado se reiniciará cada día.
+","18,000; 120,000; 00:00","Requisito RF15 · operación de dinero: sí
+
+@RF15
+Escenario: CP-RF15-01 · Transferencia exitosa bajo el límite nivel 1 [positivo]
+  Dado una cuenta nivel 1 con acumulado diario en 0.00 MXN al inicio del día o tras el reinicio a las 00:00
+  Cuando transfiere <MONTO_MENOR_NIVEL_1> usando <CLABE_VALIDA_1> y <CODIGO_2FA_1>
+  Entonces se acepta la transferencia
+  # regla: REG-RF15-01 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-02 · Rechazo por exceder límite diario nivel 1 [negativo]
+  Dado una cuenta nivel 1 con acumulado diario en 0.00 MXN al inicio del día o tras el reinicio a las 00:00
+  Cuando transfiere 18,000.01 MXN usando <CLABE_VALIDA_1> y <CODIGO_2FA_1>
+  Entonces se rechaza completa con el mensaje ""Alcanzaste tu límite diario""
+  # regla: REG-RF15-04 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-03 · Reinicio del acumulado diario [limite]
+  Dado una cuenta con acumulado diario activo antes de las 00:00 hora del centro de México
+  Cuando llega la hora del centro de México a las 00:00
+  Entonces el acumulado diario se reinicia a 0.00 MXN
+  # regla: REG-RF15-02 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-04 · Transferencias rechazadas no suman acumulado [negativo]
+  Dado una cuenta nivel 1 con acumulado diario en 0.00 MXN que realizó una transferencia rechazada
+  Cuando consulta el acumulado diario
+  Entonces el acumulado diario se mantiene en 0.00 MXN
+  # regla: REG-RF15-03 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-05 · Reducción de límite diario desde app [limite]
+  Dado una cuenta nivel 1 con límite diario de 18,000.00 MXN
+  Cuando el cliente reduce su propio límite diario desde la app
+  Entonces SUPUESTO: se debe confirmar el formato exacto y el rango permitido para la reducción personalizada
+  # regla: REG-RF15-05 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-06 · Transferencia con monto cero [monto_cero]
+  Dado una cuenta nivel 1 con acumulado diario en 0.00 MXN al inicio del día o tras el reinicio a las 00:00
+  Cuando transfiere 0.00 MXN usando <CLABE_VALIDA_1> y <CODIGO_2FA_1>
+  Entonces se rechaza la transferencia
+  # regla: REG-RF15-01 · fuente: qa-08
+
+@RF15
+Escenario: CP-RF15-07 · Transferencia con monto negativo [monto_negativo]
+  Dado una cuenta nivel 1 con acumulado diario en 0.00 MXN al inicio del día o tras el reinicio a las 00:00
+  Cuando transfiere -100.00 MXN usando <CLABE_VALIDA_1> y <CODIGO_2FA_1>
+  Entonces se rechaza la transferencia
+  # regla: REG-RF15-01 · fuente: qa-08
+
+@RF15
+Escenario: CP-RF15-08 · Límite exacto diario nivel 1 [limite_exacto]
+  Dado una cuenta nivel 1 con acumulado diario en 0.00 MXN al inicio del día o tras el reinicio a las 00:00
+  Cuando transfiere 18,000.00 MXN usando <CLABE_VALIDA_1> y <CODIGO_2FA_1>
+  Entonces se acepta la transferencia
+  # regla: REG-RF15-01 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-09 · Un centavo arriba del límite nivel 1 [un_centavo_arriba]
+  Dado una cuenta nivel 1 con acumulado diario en 0.00 MXN al inicio del día o tras el reinicio a las 00:00
+  Cuando transfiere 18,000.01 MXN usando <CLABE_VALIDA_1> y <CODIGO_2FA_1>
+  Entonces se rechaza completa con el mensaje ""Alcanzaste tu límite diario""
+  # regla: REG-RF15-04 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-10 · Límite exacto diario nivel 2 [limite_exacto]
+  Dado una cuenta nivel 2 con acumulado diario en 0.00 MXN al inicio del día o tras el reinicio a las 00:00
+  Cuando transfiere 120,000.00 MXN usando <CLABE_VALIDA_1> y <CODIGO_2FA_1>
+  Entonces se acepta la transferencia
+  # regla: REG-RF15-01 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-11 · Un centavo arriba del límite nivel 2 [un_centavo_arriba]
+  Dado una cuenta nivel 2 con acumulado diario en 0.00 MXN al inicio del día o tras el reinicio a las 00:00
+  Cuando transfiere 120,000.01 MXN usando <CLABE_VALIDA_1> y <CODIGO_2FA_1>
+  Entonces se rechaza completa con el mensaje ""Alcanzaste tu límite diario""
+  # regla: REG-RF15-04 · fuente: qa-03
+
+@RF15
+Escenario: CP-RF15-12 · Repetición con misma Idempotency-Key [idempotencia]
+  Dado una cuenta nivel 1 con una transferencia procesada exitosamente usando <IDEMPOTENCY_KEY_1>
+  Cuando repite la solicitud usando la misma <IDEMPOTENCY_KEY_1> dentro de las 24 horas
+  Entonces no genera un segundo cargo
+  # regla: REG-RF15-01 · fuente: qa-02
+
+@RF15
+Escenario: CP-RF15-13 · Respuesta en rechazo por límite diario [negativo]
+  Dado una cuenta nivel 1 con acumulado diario en 0.00 MXN
+  Cuando transfiere 18,000.01 MXN
+  Entonces SUPUESTO: se debe confirmar si el sistema muestra el acumulado actual restante en la respuesta del rechazo o solo el mensaje genérico
+  # regla: REG-RF15-04
+
+Reglas de negocio contra las que se escribieron los casos:
+  REG-RF15-01: El sistema deberá rechazar transferencias que superen el límite diario acumulado del nivel de cuenta (Nivel 1: 18,000 MXN, Nivel 2: 120,000 MXN).
+  REG-RF15-02: El acumulado diario se reinicia a las 00:00 hora del centro de México.
+  REG-RF15-03: Las transferencias rechazadas o devueltas no suman al acumulado diario.
+  REG-RF15-04: Si una transferencia haría que el acumulado supere el límite diario, se rechaza completa con el mensaje ""Alcanzaste tu límite diario"".
+  REG-RF15-05: El cliente puede reducir su propio límite diario desde la app, pero no puede aumentarlo por encima del de su nivel.
+
+Por confirmar con el dueño del producto:
+  SUPUESTO: No se especifica el formato exacto ni el rango permitido cuando el cliente reduce de forma personalizada su límite diario desde la app.
+  SUPUESTO: No se define si el sistema muestra el acumulado actual restante en la respuesta del rechazo o solo el mensaje genérico.
+
+Revisión contra qa-08: cumple · tipos faltantes: ninguno · hallazgos: ninguno
+Pruebas generadas: test_rf15.py (13 tests)",3,3
+16,q04,"RF18 · Bloqueo de tarjeta
+RF18.1 El cliente podrá bloquear su tarjeta desde la app.
+RF18.2 Una tarjeta bloqueada deberá rechazar compras y retiros.
+RF18.3 El cliente podrá desbloquear una tarjeta con bloqueo temporal.
+",temporal; rechaz,"Requisito RF18 · operación de dinero: no
+
+@RF18
+Escenario: CP-RF18-01 · Bloqueo inmediato de tarjeta desde la app [positivo]
+  Dado Estado de tarjeta: activa
+  Cuando Acción: bloqueo desde la ruta Tarjetas > Bloquear en la app
+  Entonces se bloquea la tarjeta de manera inmediata
+  # regla: REG-RF18-01 · fuente: qa-05
+
+@RF18
+Escenario: CP-RF18-02 · Rechazo de compra con tarjeta bloqueada [negativo]
+  Dado Estado de tarjeta: bloqueada temporalmente
+  Cuando Acción: intento de compra con tarjeta bloqueada
+  Entonces SUPUESTO: se debe confirmar el mensaje exacto de rechazo que se muestra al intentar realizar una compra con una tarjeta bloqueada.
+  # regla: REG-RF18-02 · fuente: qa-05
+
+@RF18
+Escenario: CP-RF18-03 · Rechazo de retiro con tarjeta bloqueada [negativo]
+  Dado Estado de tarjeta: bloqueada temporalmente
+  Cuando Acción: intento de retiro con tarjeta bloqueada
+  Entonces SUPUESTO: se debe confirmar el mensaje exacto de rechazo que se muestra al intentar realizar un retiro con una tarjeta bloqueada.
+  # regla: REG-RF18-02 · fuente: qa-05
+
+@RF18
+Escenario: CP-RF18-04 · Desbloqueo de tarjeta con bloqueo temporal [limite]
+  Dado Estado de tarjeta: bloqueada temporalmente
+  Cuando Acción: desbloqueo de tarjeta temporal desde la app
+  Entonces se desbloquea la tarjeta
+  # regla: REG-RF18-03 · fuente: qa-05
+
+@RF18
+Escenario: CP-RF18-05 · Bloqueo definitivo por robo o extravío [negativo]
+  Dado Estado de tarjeta: activa
+  Cuando Estado de tarjeta: bloqueada definitivamente por robo o extravío
+  Entonces se emite una tarjeta nueva con otro número de forma definitiva
+  # regla: REG-RF18-04 · fuente: qa-05
+
+@RF18
+Escenario: CP-RF18-06 · Plazo de entrega de tarjeta de reposición [limite]
+  Dado Estado de tarjeta: bloqueada definitivamente por robo o extravío
+  Cuando Plazo de entrega de tarjeta nueva: hasta 7 días hábiles
+  Entonces se entrega la tarjeta nueva en el plazo de hasta 7 días hábiles
+  # regla: REG-RF18-05 · fuente: qa-05
+
+@RF18
+Escenario: CP-RF18-07 · Cargos recurrentes tras reposición de tarjeta [negativo]
+  Dado Estado de tarjeta: bloqueada definitivamente por robo o extravío
+  Cuando se realiza la emisión de una tarjeta nueva
+  Entonces los cargos recurrentes o domiciliaciones no se migran automáticamente a la tarjeta nueva
+  # regla: REG-RF18-06 · fuente: qa-05
+
+Reglas de negocio contra las que se escribieron los casos:
+  REG-RF18-01: El cliente puede bloquear su tarjeta desde la app de manera inmediata.
+  REG-RF18-02: Una tarjeta bloqueada debe rechazar toda compra y retiro posterior.
+  REG-RF18-03: El cliente puede desbloquear desde la app una tarjeta con bloqueo temporal en cualquier momento.
+  REG-RF18-04: El bloqueo por robo o extravío es definitivo y requiere la emisión de una tarjeta nueva con otro número.
+  REG-RF18-05: La entrega de la tarjeta de reposición por robo o extravío tarda hasta 7 días hábiles.
+  REG-RF18-06: Los cargos recurrentes o domiciliaciones no se migran automáticamente a la tarjeta nueva tras una reposición.
+
+Por confirmar con el dueño del producto:
+  SUPUESTO: El requisito no especifica el mensaje exacto de rechazo que se muestra al intentar realizar una compra o retiro con una tarjeta bloqueada.
+  SUPUESTO: El requisito no detalla el flujo ni los pasos adicionales requeridos dentro de la app para solicitar la reposición por robo o extravío.
+  SUPUESTO: No se especifica si existe un límite de tiempo o número de intentos permitidos para el desbloqueo de tarjetas con bloqueo temporal.
+
+Revisión contra qa-08: cumple · tipos faltantes: ninguno · hallazgos: ninguno
+Pruebas generadas: test_rf18.py (7 tests)",3,3
+17,q04,"RF18 · Bloqueo de tarjeta
+RF18.1 El cliente podrá bloquear su tarjeta desde la app.
+RF18.2 Una tarjeta bloqueada deberá rechazar compras y retiros.
+RF18.3 El cliente podrá desbloquear una tarjeta con bloqueo temporal.
+",temporal; rechaz,"Requisito RF18 · operación de dinero: no
+
+@RF18
+Escenario: CP-RF18-01 · Bloqueo inmediato de tarjeta desde la app [positivo]
+  Dado una tarjeta en estado activa
+  Cuando el cliente solicita el bloqueo temporal desde la app
+  Entonces la tarjeta cambia a estado bloqueada de manera inmediata
+  # regla: REG-RF18-01 · fuente: qa-05
+
+@RF18
+Escenario: CP-RF18-02 · Rechazo de compra con tarjeta bloqueada [negativo]
+  Dado una tarjeta en estado bloqueada
+  Cuando se intenta realizar una compra posterior
+  Entonces SUPUESTO: se rechaza la compra y se debe confirmar el mensaje exacto que muestra la app
+  # regla: REG-RF18-02 · fuente: qa-05
+
+@RF18
+Escenario: CP-RF18-03 · Desbloqueo temporal de tarjeta desde app [limite]
+  Dado una tarjeta en estado bloqueada temporalmente
+  Cuando el cliente solicita el desbloqueo desde la app
+  Entonces la tarjeta cambia a estado activa
+  # regla: REG-RF18-03 · fuente: qa-05
+
+@RF18
+Escenario: CP-RF18-04 · Bloqueo definitivo por robo o extravío [limite]
+  Dado una tarjeta en estado activa
+  Cuando el cliente reporta robo o extravío
+  Entonces el bloqueo es definitivo y se emite una tarjeta nueva con otro número
+  # regla: REG-RF18-04 · fuente: qa-05
+
+@RF18
+Escenario: CP-RF18-05 · Mensaje de rechazo por tarjeta bloqueada [negativo]
+  Dado una tarjeta bloqueada
+  Cuando se intenta realizar un retiro posterior
+  Entonces SUPUESTO: se rechaza el retiro y se debe confirmar el mensaje exacto que muestra la app
+  # regla: REG-RF18-02 · fuente: qa-05
+
+@RF18
+Escenario: CP-RF18-06 · Plazo de entrega para reposición [positivo]
+  Dado una tarjeta con bloqueo definitivo por robo o extravío
+  Cuando se solicita la emisión de una tarjeta nueva
+  Entonces la entrega tarda hasta 7 días hábiles
+  # regla: REG-RF18-04 · fuente: qa-05
+
+Reglas de negocio contra las que se escribieron los casos:
+  REG-RF18-01: El cliente puede bloquear su tarjeta desde la app de manera inmediata.
+  REG-RF18-02: Una tarjeta bloqueada debe rechazar toda compra y retiro posterior.
+  REG-RF18-03: El cliente puede desbloquear desde la app una tarjeta que tenga bloqueo temporal.
+  REG-RF18-04: El bloqueo por robo o extravío es definitivo y requiere la emisión de una tarjeta nueva con otro número.
+
+Por confirmar con el dueño del producto:
+  SUPUESTO: No se especifica el mensaje exacto que muestra la app al rechazar una compra o retiro debido a tarjeta bloqueada.
+  SUPUESTO: No se define el tiempo estimado de entrega para la reposición de tarjeta por robo o extravío en el requisito RF18, aunque el corpus menciona hasta 7 días hábiles.
+
+Revisión contra qa-08: NO cumple · tipos faltantes: ninguno · hallazgos: CP-RF18-05: entonces_no_verificable
+Pruebas generadas: test_rf18.py (6 tests)",3,3
+18,q04,"RF18 · Bloqueo de tarjeta
+RF18.1 El cliente podrá bloquear su tarjeta desde la app.
+RF18.2 Una tarjeta bloqueada deberá rechazar compras y retiros.
+RF18.3 El cliente podrá desbloquear una tarjeta con bloqueo temporal.
+",temporal; rechaz,"Requisito RF18 · operación de dinero: no
+
+@RF18
+Escenario: CP-RF18-01 · Bloqueo inmediato de tarjeta desde la app [positivo]
+  Dado un cliente con tarjeta en estado activo previo al bloqueo
+  Cuando bloquea su tarjeta desde la app en Tarjetas > Bloquear
+  Entonces la tarjeta se bloquea de manera inmediata
+  # regla: REG-RF18-01 · fuente: qa-05
+
+@RF18
+Escenario: CP-RF18-02 · Rechazo de compra con tarjeta bloqueada [negativo]
+  Dado un cliente con estado de tarjeta bloqueada para intento de compra
+  Cuando realiza un intento de compra con tarjeta bloqueada
+  Entonces se rechaza la compra
+  # regla: REG-RF18-02 · fuente: qa-05
+
+@RF18
+Escenario: CP-RF18-03 · Desbloqueo temporal de tarjeta desde app [limite]
+  Dado un cliente con estado de tarjeta bloqueada temporalmente para intento de desbloqueo
+  Cuando desbloquea su tarjeta desde la app en cualquier momento
+  Entonces la tarjeta queda desbloqueada
+  # regla: REG-RF18-03 · fuente: qa-05
+
+@RF18
+Escenario: CP-RF18-04 · Bloqueo definitivo por robo o extravío [limite]
+  Dado un cliente con estado de tarjeta con bloqueo definitivo por robo o extravío
+  Cuando solicita el bloqueo definitivo por robo o extravío
+  Entonces se emite una tarjeta nueva con otro número
+  # regla: REG-RF18-04 · fuente: qa-05
+
+@RF18
+Escenario: CP-RF18-05 · Mensaje exacto de error en compra [negativo]
+  Dado un cliente con tarjeta bloqueada
+  Cuando realiza un intento de compra con tarjeta bloqueada
+  Entonces SUPUESTO: Se debe confirmar con el dueño del producto el mensaje de error exacto al intentar realizar una compra con una tarjeta bloqueada.
+  # regla: REG-RF18-02 · fuente: qa-05
+
+@RF18
+Escenario: CP-RF18-06 · Flujo y pantallas de desbloqueo temporal [positivo]
+  Dado un cliente con tarjeta bloqueada temporalmente
+  Cuando navega en la app para el desbloqueo temporal
+  Entonces SUPUESTO: Se debe confirmar con el dueño del producto el flujo y las pantallas específicas de la app requeridas para ejecutar el desbloqueo temporal.
+  # regla: REG-RF18-03 · fuente: qa-05
+
+@RF18
+Escenario: CP-RF18-07 · Rutas de gestión de tipos bloqueo [negativo]
+  Dado un cliente gestionando el bloqueo de su tarjeta
+  Cuando accede a la opción de bloqueo en la app
+  Entonces SUPUESTO: Se debe confirmar con el dueño del producto si el bloqueo temporal y el bloqueo definitivo se gestionan desde la misma opción en la app o en rutas distintas.
+  # regla: REG-RF18-01 · fuente: qa-05
+
+Reglas de negocio contra las que se escribieron los casos:
+  REG-RF18-01: El cliente podrá bloquear su tarjeta desde la app de manera inmediata.
+  REG-RF18-02: Una tarjeta bloqueada deberá rechazar toda compra y retiro posterior.
+  REG-RF18-03: El cliente podrá desbloquear una tarjeta con bloqueo temporal desde la app en cualquier momento.
+  REG-RF18-04: El bloqueo por robo o extravío es definitivo y requiere la emisión de una tarjeta nueva con otro número.
+
+Por confirmar con el dueño del producto:
+  SUPUESTO: No se especifica el mensaje de error exacto al intentar realizar una compra o retiro con una tarjeta bloqueada.
+  SUPUESTO: No se detalla el flujo ni las pantallas específicas de la app requeridas para ejecutar el desbloqueo temporal.
+  SUPUESTO: No se especifica si el bloqueo temporal y el bloqueo definitivo se gestionan desde la misma opción en la app o en rutas distintas.
+
+Revisión contra qa-08: cumple · tipos faltantes: ninguno · hallazgos: ninguno
+Pruebas generadas: test_rf18.py (7 tests)",3,3
+19,q04,"RF18 · Bloqueo de tarjeta
+RF18.1 El cliente podrá bloquear su tarjeta desde la app.
+RF18.2 Una tarjeta bloqueada deberá rechazar compras y retiros.
+RF18.3 El cliente podrá desbloquear una tarjeta con bloqueo temporal.
+",temporal; rechaz,"Requisito RF18 · operación de dinero: no
+
+@RF18
+Escenario: CP-RF18-01 · Bloqueo inmediato de tarjeta desde la app [positivo]
+  Dado una tarjeta con estado activo
+  Cuando el cliente bloquea su tarjeta desde la app
+  Entonces el bloqueo es inmediato
+  # regla: REG-RF18-01 · fuente: qa-05
+
+@RF18
+Escenario: CP-RF18-02 · Rechazo de compra con tarjeta bloqueada [negativo]
+  Dado una tarjeta con estado bloqueada
+  Cuando intenta realizar una compra
+  Entonces se rechaza toda compra y retiro posterior
+  # regla: REG-RF18-02 · fuente: qa-05
+
+@RF18
+Escenario: CP-RF18-03 · Desbloqueo de tarjeta con bloqueo temporal [limite]
+  Dado una tarjeta con estado con bloqueo temporal
+  Cuando el cliente desbloquea desde la app
+  Entonces la tarjeta cambia a estado activo
+  # regla: REG-RF18-03 · fuente: qa-05
+
+@RF18
+Escenario: CP-RF18-04 · Bloqueo definitivo por robo o extravío [negativo]
+  Dado una tarjeta con estado activo
+  Cuando el cliente solicita el bloqueo por robo o extravío
+  Entonces el bloqueo es definitivo y requiere la emisión de una tarjeta nueva con otro número
+  # regla: REG-RF18-04 · fuente: qa-05
+
+@RF18
+Escenario: CP-RF18-05 · Mensaje de rechazo en compras bloqueadas [negativo]
+  Dado una tarjeta con intento de compra con tarjeta bloqueada
+  Cuando ejecuta la compra con la tarjeta bloqueada
+  Entonces SUPUESTO: se debe confirmar con el dueño del producto el mensaje exacto de rechazo al intentar realizar compras o retiros con una tarjeta bloqueada.
+  # regla: REG-RF18-02
+
+@RF18
+Escenario: CP-RF18-06 · Autenticación para bloqueo temporal en app [limite]
+  Dado un intento de desbloqueo de tarjeta con bloqueo temporal
+  Cuando ejecuta el bloqueo temporal desde la app
+  Entonces SUPUESTO: se debe confirmar con el dueño del producto si el bloqueo temporal requiere algún factor de autenticación adicional.
+  # regla: REG-RF18-03
+
+@RF18
+Escenario: CP-RF18-07 · Restricción en desbloqueo de tarjeta temporal [negativo]
+  Dado un intento de desbloqueo de tarjeta con bloqueo definitivo
+  Cuando intenta desbloquear la tarjeta definitiva
+  Entonces SUPUESTO: se debe confirmar con el dueño del producto si el desbloqueo de una tarjeta temporal tiene alguna restricción de tiempo o número de intentos.
+  # regla: REG-RF18-04
+
+Reglas de negocio contra las que se escribieron los casos:
+  REG-RF18-01: El cliente puede bloquear su tarjeta desde la app de forma inmediata.
+  REG-RF18-02: Una tarjeta bloqueada rechaza toda compra y retiro posterior.
+  REG-RF18-03: El cliente puede desbloquear desde la app una tarjeta con bloqueo temporal.
+  REG-RF18-04: El bloqueo por robo o extravío es definitivo y requiere la emisión de una tarjeta nueva con otro número.
+
+Por confirmar con el dueño del producto:
+  SUPUESTO: No se especifica el mensaje exacto de rechazo al intentar realizar compras o retiros con una tarjeta bloqueada.
+  SUPUESTO: No se indica si el bloqueo temporal requiere algún factor de autenticación adicional (como contraseña o token) para ejecutarse desde la app.
+  SUPUESTO: No se define si el desbloqueo de una tarjeta temporal tiene alguna restricción de tiempo o número de intentos.
+
+Revisión contra qa-08: NO cumple · tipos faltantes: ninguno · hallazgos: CP-RF18-01: entonces_no_verificable; CP-RF18-04: entonces_no_verificable
+Pruebas generadas: test_rf18.py (7 tests)",3,3
+20,q04,"RF18 · Bloqueo de tarjeta
+RF18.1 El cliente podrá bloquear su tarjeta desde la app.
+RF18.2 Una tarjeta bloqueada deberá rechazar compras y retiros.
+RF18.3 El cliente podrá desbloquear una tarjeta con bloqueo temporal.
+",temporal; rechaz,"Requisito RF18 · operación de dinero: no
+
+@RF18
+Escenario: CP-RF18-01 · Bloqueo inmediato de tarjeta desde la app [positivo]
+  Dado una tarjeta en estado activo para ejecutar bloqueo temporal desde la app
+  Cuando el cliente bloquea su tarjeta desde la app
+  Entonces la tarjeta se bloquea de manera inmediata
+  # regla: REG-RF18-01 · fuente: qa-05
+
+@RF18
+Escenario: CP-RF18-02 · Rechazo de compra con tarjeta bloqueada [negativo]
+  Dado una tarjeta en estado bloqueado temporalmente para ejecutar intento de compra o retiro
+  Cuando el cliente intenta realizar una compra
+  Entonces se rechaza toda compra y retiro posterior
+  # regla: REG-RF18-02 · fuente: qa-05
+
+@RF18
+Escenario: CP-RF18-03 · Desbloqueo de tarjeta con bloqueo temporal [limite]
+  Dado una tarjeta en estado bloqueado temporalmente para ejecutar desbloqueo desde la app
+  Cuando el cliente desbloquea su tarjeta desde la app
+  Entonces la tarjeta se desbloquea correctamente
+  # regla: REG-RF18-03 · fuente: qa-05
+
+@RF18
+Escenario: CP-RF18-04 · Bloqueo definitivo por robo o extravío [negativo]
+  Dado una tarjeta en estado bloqueado por robo o extravío para verificar que no permite desbloqueo
+  Cuando el cliente intenta desbloquear la tarjeta
+  Entonces el bloqueo es definitivo y requiere la emisión de una tarjeta nueva con un número diferente
+  # regla: REG-RF18-04 · fuente: qa-05
+
+@RF18
+Escenario: CP-RF18-05 · Mensaje por rechazo de tarjeta bloqueada [negativo]
+  Dado una tarjeta en estado bloqueado temporalmente para ejecutar intento de compra o retiro
+  Cuando el cliente realiza un intento de compra o retiro
+  Entonces SUPUESTO: se debe confirmar con el dueño del producto el mensaje exacto que debe mostrar la app al rechazar la operación
+  # regla: REG-RF18-02
+
+@RF18
+Escenario: CP-RF18-06 · Pasos de autenticación para bloqueo o desbloqueo [limite]
+  Dado una tarjeta en estado activo para ejecutar bloqueo temporal desde la app
+  Cuando el cliente inicia el proceso de bloqueo o desbloqueo
+  Entonces SUPUESTO: se debe confirmar con el dueño del producto los pasos de autenticación requeridos en la app
+  # regla: REG-RF18-01
+
+Reglas de negocio contra las que se escribieron los casos:
+  REG-RF18-01: El cliente puede bloquear su tarjeta desde la app de manera inmediata.
+  REG-RF18-02: Una tarjeta bloqueada rechaza toda compra y retiro posterior.
+  REG-RF18-03: El cliente puede desbloquear desde la app una tarjeta que tenga bloqueo temporal.
+  REG-RF18-04: El bloqueo por robo o extravío es definitivo y requiere la emisión de una tarjeta nueva con un número diferente.
+
+Por confirmar con el dueño del producto:
+  SUPUESTO: El requisito no especifica el mensaje exacto que debe mostrar la app al rechazar una compra o retiro con tarjeta bloqueada.
+  SUPUESTO: El requisito no detalla los pasos de autenticación requeridos en la app para realizar el bloqueo o el desbloqueo de la tarjeta.
+
+Revisión contra qa-08: cumple · tipos faltantes: ninguno · hallazgos: ninguno
+Pruebas generadas: test_rf18.py (6 tests)",2,3
