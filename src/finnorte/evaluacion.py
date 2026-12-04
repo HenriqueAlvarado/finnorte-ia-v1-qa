@@ -204,6 +204,45 @@ def bootstrap_diferencia(aciertos_a: list[bool], aciertos_b: list[bool], n: int 
             "ic95": (round(difs[int(0.025 * n)], 4), round(difs[int(0.975 * n)], 4))}
 
 
+def bootstrap_diferencia_por_caso(detalle_a: list[dict], detalle_b: list[dict], n: int = 5000, semilla: int = 7) -> dict:
+    """Intervalo de 95% para (exactitud B - exactitud A) remuestreando CASOS completos.
+
+    Cada caso tiene varias repeticiones (--rep). Remuestrear ejecuciones sueltas (como hace
+    bootstrap_diferencia) trata repeticiones correlacionadas del mismo caso como si fueran
+    independientes, lo que angosta el intervalo de forma artificial. Aqui se remuestrean los
+    IDs de caso con reemplazo y se usan TODAS sus repeticiones originales en cada replica,
+    preservando la estructura de clusters (bootstrap por casos / cluster bootstrap).
+    """
+    from collections import defaultdict
+
+    def agrupar(detalle):
+        por_caso: dict[str, list[bool]] = defaultdict(list)
+        for d in detalle:
+            por_caso[d["id"]].append(bool(d["acierto"]))
+        return por_caso
+
+    casos_a = agrupar(detalle_a)
+    casos_b = agrupar(detalle_b)
+    ids = sorted(casos_a)
+    if sorted(casos_b) != ids:
+        raise ValueError("los dos momentos no tienen los mismos casos")
+
+    rnd = random.Random(semilla)
+    difs = []
+    for _ in range(n):
+        muestra = [ids[rnd.randrange(len(ids))] for _ in ids]
+        reps_a = [v for cid in muestra for v in casos_a[cid]]
+        reps_b = [v for cid in muestra for v in casos_b[cid]]
+        difs.append(sum(reps_b) / len(reps_b) - sum(reps_a) / len(reps_a))
+    difs.sort()
+    total_a = sum(v for vs in casos_a.values() for v in vs) / sum(len(vs) for vs in casos_a.values())
+    total_b = sum(v for vs in casos_b.values() for v in vs) / sum(len(vs) for vs in casos_b.values())
+    return {
+        "diferencia": round(total_b - total_a, 4),
+        "ic95": (round(difs[int(0.025 * n)], 4), round(difs[int(0.975 * n)], 4)),
+    }
+
+
 def guardar_reporte(resultado: dict, ruta: str | Path) -> Path:
     ruta = Path(ruta)
     ruta.parent.mkdir(parents=True, exist_ok=True)

@@ -57,5 +57,5 @@ Casos: 23 · ejecuciones: 115
 
 | Comparación | Diferencia de exactitud | IC 95 % | Veredicto |
 |---|---|---|---|
-| Avance 1 → Avance 2 | +0.304 | [+0.200, +0.409] | mejoró |
-| Avance 2 → Final | +0.061 | [+0.009, +0.122] | mejoró |
+| Avance 1 → Avance 2 | +0.304 | [+0.130, +0.487] | mejoró |
+| Avance 2 → Final | +0.061 | [-0.009, +0.148] | no se puede afirmar |
