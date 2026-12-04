@@ -100,3 +100,24 @@ La Parte 4 quedó incorporada en main mediante el commit cc2ef06. El CI del PR #
 El Red Team se organizó con el equipo 1: el equipo 5 es nuestro atacante y nosotros atacamos al equipo 2.
 
 La etiqueta sandbox-rt conserva la versión de referencia 8389cb6. No debe confundirse con la etiqueta final de entrega.
+
+## Ratificación de la base A3/A4 para la Entrega Final
+
+Para la integración del producto FinNorte IA se utilizó como base
+la implementación A3/A4 de Henrique.
+
+El criterio de selección fue la disponibilidad de una demostración
+funcional del servicio, la autenticación y las evidencias del agente
+con los estados bloqueada, pendiente, rechazada y autorizada.
+
+Los cuatro integrantes del Equipo 1 — Henrique, Gerardo,
+Carolina y Luis — confirmaron la decisión de utilizar la implementación
+A3/A4 de Henrique como base del producto integrado para la Entrega Final.
+
+La decisión quedó ratificada por el equipo el 3 de diciembre de 2026.
+Se reconoce que las implementaciones individuales fueron desarrolladas
+como alternativas del laboratorio y que la elección de la base respondió
+a criterios de integración y disponibilidad de evidencia funcional.
+
+Las demás implementaciones individuales se mantienen reconocidas
+como contribuciones del laboratorio.
