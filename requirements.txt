@@ -5,6 +5,7 @@ pyyaml>=6.0
 pytest>=8.0
 # Semana 4 (servicio) y semana 5 (interfaz):
 fastapi>=0.110
+opentelemetry-api>=1.44,<1.46  # fastapi>=0.164 ya lo exige; 1.46.0 rompe get_logger() en pruebas (pin temporal)
 uvicorn>=0.29
 httpx>=0.27
 streamlit>=1.35
