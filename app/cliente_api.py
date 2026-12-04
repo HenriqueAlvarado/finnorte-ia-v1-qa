@@ -37,6 +37,9 @@ def llamar(metodo: str, ruta: str, **kw) -> tuple[int, dict]:
     try:
         r = requests.request(metodo, f"{API}{ruta}", headers=h, timeout=90, **kw)
         return r.status_code, (r.json() if r.content else {})
+    except requests.Timeout:
+        return 0, {"title": "El servicio tardó demasiado", "detail": "La solicitud pasó de 90 s sin respuesta. "
+                   "Puede que el proveedor del modelo esté lento o caído; intenta de nuevo en un minuto."}
     except requests.RequestException as e:
         return 0, {"title": "Servicio no disponible", "detail": f"¿Está corriendo uvicorn en {API}? ({type(e).__name__})"}
 
@@ -48,7 +51,9 @@ def mostrar_error(status: int, cuerpo: dict):
     elif status == 429:
         st.warning(f"{cuerpo.get('detail', 'Demasiadas solicitudes')}. Espera un minuto.")
     elif status == 503:
-        st.error("El modelo (Gemini) no respondió a tiempo. Intenta de nuevo en unos segundos.")
+        # Plan B (ensayo de caída): el servicio explica qué pasó, qué no se hizo y qué sigue funcionando.
+        st.error(f"⚠️ {cuerpo.get('title', 'El modelo no está disponible por ahora')}")
+        st.info(cuerpo.get("detail") or "Intenta de nuevo en un minuto.")
     else:
         st.error(f"{cuerpo.get('title', 'Error')}: {cuerpo.get('detail', '')}")
     if cuerpo.get("trace_id"):

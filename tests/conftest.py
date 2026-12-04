@@ -26,6 +26,8 @@ def _bitacora_temporal(tmp_path, monkeypatch):
     monkeypatch.setattr(cfg.Config, "__post_init__", post)
     from finnorte import llm
     llm.fake.responder = None
+    llm._CAIDO_HASTA.clear()          # plan B: el enfriamiento de un proveedor no pasa de una prueba a otra
+    monkeypatch.delenv("LLM_RESPALDO", raising=False)
     yield
 
 
