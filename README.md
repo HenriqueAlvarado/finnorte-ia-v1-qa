@@ -5,7 +5,7 @@
 
 ![Arquitectura · Architecture](docs/arquitectura.png)
 
-Video (3 min): **<enlace del video de Gerardo · video link>** · FinNorte es ficticia; todos los datos son inventados · FinNorte is fictional; all data is made up.
+Video (3 min): **[Ver video · Watch video](https://www.youtube.com/watch?v=E37XpetqfK0)** · FinNorte es ficticia; todos los datos son inventados · FinNorte is fictional; all data is made up.
 
 ---
 
