@@ -79,11 +79,11 @@ Lo siguiente que probaríamos es un modelo local (Ollama) por privacidad. Hoy pi
 | Gerardo ([@GeraEsc](https://github.com/GeraEsc)) | Documento y evidencia; etapa 1 `analizar`; seguridad, tendencias y video (final) |
 
 ### Credenciales
-AWS Academy Generative AI Foundations (A5):
-- Henrique: <enlace a la insignia>
-- Luis: <enlace a la insignia>
-- Carolina: <enlace a la insignia>
-- Gerardo: <enlace a la insignia>
+AWS Academy Graduate · Generative AI Foundations · Training Badge (A5):
+- Henrique Alejandro Alvarado Castillo: [insignia en Credly](https://www.credly.com/badges/8ed022ce-0d73-48c0-aeeb-640442f3be3b) · 12 h · 28/11/2026
+- Luis Antonio Hernandez: [insignia en Credly](https://www.credly.com/badges/2ef9dcca-deda-4735-bced-3d14338430a0) · 12 h · 29/11/2026
+- Carolina Hermosillo: [insignia en Credly](https://www.credly.com/badges/3740c430-89a5-4ab0-9d48-13cbee9d2bfa) · 12 h · 29/11/2026
+- Gerardo Escamilla: [insignia en Credly](https://www.credly.com/badges/9400dec1-4122-4341-ba3e-a9e672a87d11) · 12 h · 30/11/2026
 
 ---
 
@@ -157,8 +157,8 @@ The next thing we would try is a local model (Ollama) for privacy. Today it lose
 | Gerardo ([@GeraEsc](https://github.com/GeraEsc)) | Report and evidence; stage 1 `analizar`; security, trends and video (final) |
 
 ### Credentials
-AWS Academy Generative AI Foundations (A5):
-- Henrique: <badge link>
-- Luis: <badge link>
-- Carolina: <badge link>
-- Gerardo: <badge link>
+AWS Academy Graduate · Generative AI Foundations · Training Badge (A5):
+- Henrique Alejandro Alvarado Castillo: [Credly badge](https://www.credly.com/badges/8ed022ce-0d73-48c0-aeeb-640442f3be3b) · 12 h · 2026-11-28
+- Luis Antonio Hernandez: [Credly badge](https://www.credly.com/badges/2ef9dcca-deda-4735-bced-3d14338430a0) · 12 h · 2026-11-29
+- Carolina Hermosillo: [Credly badge](https://www.credly.com/badges/3740c430-89a5-4ab0-9d48-13cbee9d2bfa) · 12 h · 2026-11-29
+- Gerardo Escamilla: [Credly badge](https://www.credly.com/badges/9400dec1-4122-4341-ba3e-a9e672a87d11) · 12 h · 2026-11-30

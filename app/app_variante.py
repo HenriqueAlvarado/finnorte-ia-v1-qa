@@ -128,7 +128,12 @@ if modo == "Mi variante (v1-qa)":
         else:
             for aviso in out.get("degradado") or []:
                 st.warning(f"Modo degradado (plan B): {aviso}")
-            (st.warning if out.get("abstuvo") else st.success)(out.get("respuesta", ""))
+            if out.get("abstuvo"):
+                st.warning(out.get("respuesta", ""))
+            else:
+                # Como bloque de código: con st.markdown, cada "# regla: …" del Gherkin se volvía un título gigante
+                st.success("Casos generados")
+                st.code(out.get("respuesta", ""), language="gherkin", wrap_lines=True)
             if out.get("fuentes"):
                 with st.expander(f"Fuentes ({len(out['fuentes'])})"):
                     st.write(out["fuentes"])
