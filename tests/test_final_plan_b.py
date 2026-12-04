@@ -162,3 +162,10 @@ def test_ensayo_de_caida_da_503_util_y_no_500(cliente, gemini_caido, embeddings_
 def test_salud_muestra_el_plan_b(cliente, monkeypatch):
     monkeypatch.setenv("LLM_RESPALDO", "groq")
     assert cliente.get("/salud").json()["plan_b"]["respaldo"] == ["groq"]
+
+
+def test_cuota_diaria_no_promete_reintentar_en_60_s():
+    import api.producto as m
+    err = m.no_disponible(llm.LLMError("HTTP 429 (cuota diaria agotada)", tipo="cuota_diaria", proveedor="gemini"),
+                          "La generación de casos")
+    assert "medianoche" in err.detail and "Intenta de nuevo en 60 s" not in err.detail

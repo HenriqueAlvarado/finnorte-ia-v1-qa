@@ -85,9 +85,13 @@ def no_disponible(err: llm.LLMError, accion: str) -> ErrorHTTP:
     sobre_respaldo = (f"El respaldo ({', '.join(respaldo)}) tampoco respondió." if respaldo
                       else "No hay proveedor de respaldo configurado (LLM_RESPALDO).")
     espera = 60 if err.tipo in ("credenciales", "red", "cuota_diaria") else 20
+    # Reintentar en 60 s no sirve si la cuota es diaria: se renueva a medianoche del Pacífico (ensayo del 2026-12-03)
+    que_hacer = ("La cuota se renueva a medianoche, hora del Pacífico (cerca de las 2:00 en Monterrey): hasta "
+                 "entonces solo funciona con otra llave o con un respaldo." if err.tipo == "cuota_diaria"
+                 else f"Intenta de nuevo en {espera} s; si continúa, avisa al equipo con el trace_id.")
     detalle = (f"{accion} no se completó porque {causa} ({proveedor}). No se generó nada y no se cobró ninguna llamada. "
                f"{sobre_respaldo} Tu sesión, los pytest ya generados y las acciones pendientes del agente siguen "
-               f"disponibles. Intenta de nuevo en {espera} s; si continúa, avisa al equipo con el trace_id.")
+               f"disponibles. {que_hacer}")
     return ErrorHTTP(503, "El modelo no está disponible por ahora", detalle,
                      extra={"causa": err.tipo, "proveedor": proveedor, "respaldo": respaldo or None,
                             "reintentar_en_s": espera},
