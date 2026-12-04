@@ -35,7 +35,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
 from api.auth import VIGENCIA_S, Autenticador, ErrorAuth, validar_token
-from finnorte import agente_servicio, llm, variante
+from finnorte import agente_servicio, herramientas, llm, qa_herramientas, variante
 from finnorte.caso_guia import asistente as caso_guia
 from finnorte.caso_guia import motor_demo
 from finnorte.caso_guia.herramientas import herramientas_caso_guia
@@ -48,20 +48,20 @@ LIMITE_POR_MINUTO = int(os.getenv("API_LIMITE", "30"))
 
 
 # ───────────────────────────── errores problem+json (ing-07) ─────────────────────────────
-def problema(status: int, title: str, detail: str) -> JSONResponse:
-    return JSONResponse(status_code=status, media_type="application/problem+json",
+def problema(status: int, title: str, detail: str, headers: dict | None = None) -> JSONResponse:
+    return JSONResponse(status_code=status, media_type="application/problem+json", headers=headers,
                         content={"type": f"https://docs.finnorte.mx/errores/{status}", "title": title,
                                  "status": status, "detail": detail, "trace_id": uuid.uuid4().hex[:12]})
 
 
 class ErrorHTTP(Exception):
-    def __init__(self, status, title, detail):
-        self.status, self.title, self.detail = status, title, detail
+    def __init__(self, status, title, detail, headers: dict | None = None):
+        self.status, self.title, self.detail, self.headers = status, title, detail, headers
 
 
 @app.exception_handler(ErrorHTTP)
 async def _manejar(_: Request, e: ErrorHTTP):
-    return problema(e.status, e.title, e.detail)
+    return problema(e.status, e.title, e.detail, e.headers)
 
 
 @app.exception_handler(RequestValidationError)
@@ -79,7 +79,9 @@ TITULOS = {401: "No autorizado", 409: "Conflicto", 422: "Entrada inválida", 429
 
 
 def _de_auth(e: ErrorAuth) -> ErrorHTTP:
-    return ErrorHTTP(e.status, TITULOS.get(e.status, "Error"), str(e))
+    # A3: el 429 del bloqueo lleva Retry-After (ing-07)
+    headers = {"Retry-After": str(e.reintentar_s)} if e.reintentar_s else None
+    return ErrorHTTP(e.status, TITULOS.get(e.status, "Error"), str(e), headers)
 
 
 # ───────────────────────────── autenticación ─────────────────────────────
@@ -120,7 +122,9 @@ def usuario_actual(cred: HTTPAuthorizationCredentials | None = Depends(_bearer))
     ahora = time.time()
     ventana = [t for t in _ventanas.get(usuario, []) if ahora - t < 60]
     if len(ventana) >= LIMITE_POR_MINUTO:
-        raise ErrorHTTP(429, "Demasiadas solicitudes", f"Límite de {LIMITE_POR_MINUTO} por minuto")
+        espera = int(60 - (ahora - ventana[0])) + 1
+        raise ErrorHTTP(429, "Demasiadas solicitudes", f"Límite de {LIMITE_POR_MINUTO} por minuto",
+                        {"Retry-After": str(espera)})
     _ventanas[usuario] = ventana + [ahora]
     return usuario
 
@@ -166,6 +170,41 @@ def ejecutar_variante(e: EntradaVariante, usuario: str = Depends(usuario_actual)
     return out
 
 
+# ───────────────────────────── A3 · endpoint de mi variante (v1-qa) ─────────────────────────────
+class EntradaQA(BaseModel):
+    """Solo el requisito (decisión de Luis). SEC-04: tipo, longitud y formato antes de usarlo."""
+    requisito: str = Field(min_length=10, max_length=4000, pattern=r"^\s*RF\d+",
+                           description='Debe empezar con RF y un número, p. ej. "RF12 · Transferencia SPEI\nRF12.4 …"')
+
+
+@app.post("/v1/qa")
+def ejecutar_qa(e: EntradaQA, usuario: str = Depends(usuario_actual)):
+    """Genera casos de prueba Gherkin + revisión + pytest para un requisito, con fuentes del corpus.
+    Protegido por token y por el límite de 30 por minuto de usuario_actual (decisión de Luis: ing-07 permite 100,
+    pero cada solicitud gasta ~4.5 llamadas a Gemini). Solo pasa {"requisito": …} a sistema(): nunca "archivo"."""
+    try:
+        out = variante.sistema({"requisito": e.requisito})
+    except ValueError as err:
+        raise ErrorHTTP(422, "Entrada inválida", str(err)[:200])
+    except llm.LLMError:
+        # El detalle del proveedor no se muestra (SEC-05); el cliente sabe cuándo reintentar (ing-07)
+        raise ErrorHTTP(503, "Modelo no disponible", "El proveedor del modelo no respondió; intenta de nuevo en un minuto",
+                        {"Retry-After": "60"})
+    # A4: el validador de lógica tradicional corre en CADA respuesta (decisión de Luis: se muestra y se marca, no bloquea)
+    out["validador"] = qa_herramientas.validar_qa(out, e.requisito)
+    # A4: el pytest generado queda en el sandbox para que el agente pueda correrlo (con confirmación)
+    pytest_ = (out.get("artefacto") or {}).get("pytest") or {}
+    try:
+        if pytest_.get("codigo_pytest"):
+            out["pytest_guardado"] = qa_herramientas.guardar_pytest(str(pytest_.get("nombre_archivo", "")),
+                                                                    str(pytest_["codigo_pytest"]))
+    except ValueError as err:
+        out["pytest_guardado"] = None
+        out["validador"]["revisiones"].append({"regla": "nombre del pytest", "ok": False, "detalle": str(err)[:120]})
+        out["validador"]["ok"] = False
+    return out
+
+
 class Tarea(BaseModel):
     tarea: str = Field(min_length=5, max_length=800)
 
@@ -175,14 +214,15 @@ class Decision(BaseModel):
 
 
 def _herramientas():
-    return herramientas_caso_guia()     # A4: agrega aquí las herramientas de TU variante
+    return qa_herramientas.herramientas_v1qa()      # A4: listar_pytest (lectura) y ejecutar_pytest (sensible)
 
 
 @app.post("/v1/agente")
 def agente(t: Tarea, usuario: str = Depends(usuario_actual)):
     try:
         # A4: agente_servicio.iniciar(t.tarea, usuario, _herramientas(), ejecutor=herramientas.ejecutar_agente, validador=tu_validador)
-        return agente_servicio.iniciar(t.tarea, usuario, _herramientas())
+        return agente_servicio.iniciar(t.tarea, usuario, _herramientas(), max_pasos=5,
+                                       ejecutor=herramientas.ejecutar_agente, validador=qa_herramientas.validar_plan_v1qa)
     except llm.LLMError as e:
         raise ErrorHTTP(503, "Proveedor del modelo no disponible", str(e)[:200])
 

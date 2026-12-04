@@ -23,7 +23,7 @@ import sqlite3
 import time
 from dataclasses import dataclass
 
-ITERACIONES = 200_000
+ITERACIONES = 600_000   # A3 · decisión de Luis: la recomendación de OWASP para PBKDF2-SHA256 (el kit sugería 200,000)
 VIGENCIA_S = int(os.getenv("TOKEN_VIGENCIA_S", str(15 * 60)))
 MAX_FALLOS, VENTANA_FALLOS_S = 5, 15 * 60
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -38,9 +38,10 @@ def _secreto() -> bytes:
 
 
 class ErrorAuth(Exception):
-    def __init__(self, status: int, mensaje: str):
+    def __init__(self, status: int, mensaje: str, reintentar_s: int | None = None):
         super().__init__(mensaje)
         self.status = status
+        self.reintentar_s = reintentar_s    # A3 · para el encabezado Retry-After del 429 (ing-07)
 
 
 def _b64(b: bytes) -> str:
@@ -63,43 +64,43 @@ def verificar_contrasena(contrasena: str, guardado: str) -> bool:
     """Recalcula el hash con la misma sal y compara en TIEMPO CONSTANTE."""
     # TODO(LAB): separa el texto guardado por "$", recalcula con la misma sal y compara con hmac.compare_digest
     try:
-        _, iteraciones_str, sal_b64, hash_b64 = guardado.split("$")
-    except ValueError:
+        _, iteraciones, sal, esperado = guardado.split("$")
+        derivado = hashlib.pbkdf2_hmac("sha256", contrasena.encode(), _unb64(sal), int(iteraciones))
+    except (ValueError, TypeError):
         return False
-    iteraciones = int(iteraciones_str)
-    sal = _unb64(sal_b64)
-    derivado = hashlib.pbkdf2_hmac("sha256", contrasena.encode(), sal, iteraciones)
-    return hmac.compare_digest(_b64(derivado), hash_b64)
+    # Usa las iteraciones guardadas: un hash viejo de 200,000 sigue verificando aunque ITERACIONES suba
+    return hmac.compare_digest(derivado, _unb64(esperado))
 
 
 def emitir_token(usuario: str, ahora: float | None = None) -> str:
     """Token 'payload.firma': payload = {sub, iat, exp} en base64url; firma = HMAC-SHA256 con TOKEN_SECRET."""
     # TODO(LAB): payload = _b64(json {sub, iat, exp}); firma = _b64(hmac.new(_secreto(), payload, sha256)); devuelve "payload.firma"
-    ahora = ahora or time.time()
-    payload = {"sub": usuario, "iat": ahora, "exp": ahora + VIGENCIA_S}
-    payload_b64 = _b64(json.dumps(payload).encode())
-    firma = _b64(hmac.new(_secreto(), payload_b64.encode(), hashlib.sha256).digest())
-    return f"{payload_b64}.{firma}"
+    ahora = ahora if ahora is not None else time.time()
+    payload = _b64(json.dumps({"sub": usuario, "iat": int(ahora), "exp": int(ahora) + VIGENCIA_S}).encode())
+    firma = _b64(hmac.new(_secreto(), payload.encode(), hashlib.sha256).digest())
+    return f"{payload}.{firma}"
 
 
 def validar_token(token: str, ahora: float | None = None) -> str:
     """Devuelve el usuario si el token es válido; si no, ErrorAuth(401). Revisa formato, firma y expiración."""
     # TODO(LAB): separa payload y firma, recalcula la firma, compara en tiempo constante y revisa exp; si algo falla: ErrorAuth(401, ...)
-    ahora = ahora or time.time()
+    ahora = ahora if ahora is not None else time.time()
     try:
-        payload_b64, firma = token.split(".")
-    except ValueError:
-        raise ErrorAuth(401, "Token con formato invalido")
-    firma_esperada = _b64(hmac.new(_secreto(), payload_b64.encode(), hashlib.sha256).digest())
-    if not hmac.compare_digest(firma, firma_esperada):
-        raise ErrorAuth(401, "Token con firma invalida")
-    try:
-        payload = json.loads(_unb64(payload_b64))
-    except (ValueError, UnicodeDecodeError):
-        raise ErrorAuth(401, "Token con formato invalido")
-    if ahora > payload.get("exp", 0):
+        payload, firma = token.split(".")
+        esperada = _b64(hmac.new(_secreto(), payload.encode(), hashlib.sha256).digest())
+        if not hmac.compare_digest(firma, esperada):
+            raise ErrorAuth(401, "Token inválido")
+        datos = json.loads(_unb64(payload))
+    except ErrorAuth:
+        raise
+    except (ValueError, TypeError):      # sin punto, base64 o JSON roto
+        raise ErrorAuth(401, "Token inválido")
+    if ahora >= datos.get("exp", 0):
         raise ErrorAuth(401, "Token expirado")
-    return payload["sub"]
+    return datos["sub"]
+
+
+_HASH_FALSO = hash_contrasena(os.urandom(16).hex())   # se calcula una vez al iniciar
 
 
 @dataclass
@@ -127,21 +128,18 @@ class Autenticador:
     def login(self, email: str, contrasena: str, ahora: float | None = None) -> str:
         email, ahora = email.strip().lower(), ahora or time.time()
         # TODO(LAB): cuenta fallos recientes (bloqueo 429), busca el hash, verifica, registra el intento SIN contraseña y usa MENSAJE_CREDENCIALES
-        desde = ahora - VENTANA_FALLOS_S
-        fallos = self.db.execute(
-            "SELECT COUNT(*) FROM intentos WHERE email = ? AND ok = 0 AND ts > ?",
-            (email, desde),
-        ).fetchone()[0]
-        if fallos >= MAX_FALLOS:
-            raise ErrorAuth(429, "Demasiados intentos fallidos. Intenta de nuevo mas tarde.")
-        fila = self.db.execute(
-            "SELECT hash FROM usuarios WHERE email = ?", (email,)
-        ).fetchone()
-        ok = fila is not None and verificar_contrasena(contrasena, fila[0])
-        with self.db:
-            self.db.execute(
-                "INSERT INTO intentos VALUES (?, ?, ?)", (email, ahora, 1 if ok else 0)
-            )
+        fallos = self.db.execute("SELECT ts FROM intentos WHERE email = ? AND ok = 0 AND ts > ? ORDER BY ts",
+                                 (email, ahora - VENTANA_FALLOS_S)).fetchall()
+        if len(fallos) >= MAX_FALLOS:
+            # Bloqueo por cuenta (decisión de Luis en el paso 2: por IP se evade cambiando de IP)
+            espera = int(fallos[0][0] + VENTANA_FALLOS_S - ahora) + 1
+            raise ErrorAuth(429, "Demasiados intentos fallidos; espera antes de reintentar", reintentar_s=espera)
+        fila = self.db.execute("SELECT hash FROM usuarios WHERE email = ?", (email,)).fetchone()
+        # Si el correo no existe se verifica contra un hash falso: así tarda lo mismo y el tiempo no delata
+        # qué correos están registrados (decisión de Luis)
+        ok = verificar_contrasena(contrasena, fila[0] if fila else _HASH_FALSO) and fila is not None
+        with self.db:   # la bitácora guarda correo, hora y resultado; NUNCA la contraseña
+            self.db.execute("INSERT INTO intentos VALUES (?, ?, ?)", (email, ahora, int(ok)))
         if not ok:
             raise ErrorAuth(401, MENSAJE_CREDENCIALES)
         return emitir_token(email, ahora)

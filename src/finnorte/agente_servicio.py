@@ -105,7 +105,14 @@ def resolver(id_: str, usuario: str, aprobar: bool, herramientas: list) -> dict:
         trazas.registrar("agente", estado="rechazada", herramienta=p.herramienta, argumentos=p.argumentos, usuario=usuario)
         return {"estado": "rechazada", "herramienta": p.herramienta, "argumentos": p.argumentos}
     h = {x.nombre: x for x in herramientas}[p.herramienta]
-    resultado = h.funcion(**p.argumentos)                 # exactamente lo que la persona vio y aprobó
+    try:
+        resultado = h.funcion(**p.argumentos)             # exactamente lo que la persona vio y aprobó
+    except Exception as e:                                # A4 (Luis): la falla se registra y se escala, no da 500
+        error = f"{type(e).__name__}: {e}"[:300]
+        trazas.registrar("agente", estado="falla", herramienta=p.herramienta, argumentos=p.argumentos,
+                         usuario=usuario, error=error)
+        return {"estado": "falla", "herramienta": p.herramienta, "argumentos": p.argumentos,
+                "error": error, "escalar": "La herramienta falló; revisa el sandbox o genera de nuevo el pytest con /v1/qa"}
     trazas.registrar("agente", estado="confirmada", herramienta=p.herramienta, argumentos=p.argumentos,
                      usuario=usuario, resultado=resultado)
     return {"estado": "ejecutada", "herramienta": p.herramienta, "argumentos": p.argumentos, "resultado": resultado}

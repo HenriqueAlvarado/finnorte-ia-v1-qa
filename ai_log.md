@@ -1,72 +1,39 @@
-# Bitacora de uso de IA - Laboratorio A3+A4 (api/auth.py)
+# Bitácora de uso de IA · A3 de Luis (oft24)
 
-## Contexto
-Use un asistente de IA (Claude, via terminal en la instancia EC2 del Learner Lab)
-para ayudarme a completar las 5 funciones marcadas TODO(LAB) en api/auth.py:
-hash_contrasena, verificar_contrasena, emitir_token, validar_token y login.
-Le pedi que primero leyera el archivo completo (imports, constantes, ErrorAuth,
-_secreto, _b64/_unb64, la clase Autenticador y el esquema de la base de datos)
-y el archivo de pruebas tests/test_lab_producto.py, para que la propuesta
-encajara con lo que el resto del codigo y los tests ya esperaban.
+Asistente: Claude Code (Claude Opus 5.5). Fecha: 2026-12-04. Rama `a3-a4-luis`, desde el kit del laboratorio
+(commit 682a7ed) con `api/auth.py` regresado al original del kit (5 funciones sin implementar).
 
-## Que propuso la IA
-- hash_contrasena: PBKDF2-HMAC-SHA256 con os.urandom(16) como sal (si no se
-  pasa una) y ITERACIONES definidas arriba del archivo; formato de salida
-  pbkdf2$<iteraciones>$<sal_b64>$<hash_b64>.
-- verificar_contrasena: separa el texto guardado por "$", vuelve a derivar el
-  hash con la misma sal/iteraciones y compara con hmac.compare_digest (tiempo
-  constante, no ==).
-- emitir_token: arma el payload {sub, iat, exp} en JSON, lo codifica en
-  base64url y lo firma con hmac.new(_secreto(), ..., hashlib.sha256); devuelve
-  "payload.firma".
-- validar_token: separa payload.firma, recalcula la firma y compara con
-  hmac.compare_digest, decodifica el payload y revisa exp contra la hora
-  actual; si algo falla lanza ErrorAuth(401, ...).
-- login: antes de verificar la contrasena, cuenta los intentos fallidos
-  recientes (ventana VENTANA_FALLOS_S) en la tabla intentos; si hay 5 o mas,
-  responde ErrorAuth(429, ...) sin siquiera comparar la contrasena. Si no esta
-  bloqueado, busca el hash guardado, verifica, registra el intento (sin
-  guardar nunca la contrasena) y, para usuario inexistente o contrasena
-  incorrecta, responde el mismo MENSAJE_CREDENCIALES ya definido en el
-  archivo.
+Forma de trabajo: el asistente propuso y escribió; Luis tomó las decisiones respondiendo preguntas (muchas en
+opciones que mezclaban respuestas correctas e incorrectas) y pidió que el asistente validara y corrigiera sus
+respuestas. Cada corrección quedó marcada como tal en `a3/`.
 
-## Que acepte tal cual
-- El uso de hmac.compare_digest en verificar_contrasena y en validar_token
-  para evitar comparaciones vulnerables a timing attacks, que es justo el
-  punto que pide el manual.
-- Que login consulte el conteo de fallos ANTES de verificar la contrasena
-  correcta, para que el bloqueo (429) tambien aplique aunque el intento
-  numero 6 use la contrasena correcta (asi lo exige
-  test_bloqueo_tras_5_intentos).
-- Que login devuelva el mismo mensaje de error para usuario inexistente y
-  para contrasena incorrecta, usando la constante MENSAJE_CREDENCIALES que ya
-  existia en el archivo, en vez de inventar un mensaje nuevo.
+| Paso | Qué hizo la IA | Qué decidió Luis | Qué corrigió la IA a Luis | Evidencia |
+|---|---|---|---|---|
+| 1 · Diseño | Redactó el prompt con la estructura de Luis (rol → contexto → tarea) y respondió la propuesta | Estructura del prompt; que aguante a mucha gente (la IA eligió 500 al día / 50 simultáneos y Luis lo aprobó) | — | `a3/01_diseno_asistido.md` |
+| 2 · Evaluación | Puso los puntos de la propuesta como opciones contra ing-07, SEC-03, SEC-06 y la A3 | 4 fallas (formato de error, rutas sin `/v1/`, 404 vs 401, log con correo); SQLite; riesgo de enumeración | Faltaba el token de 1 h (ing-07: 15 min); bloqueo por cuenta y no por IP | `a3/02_evaluacion_propuesta.md` |
+| 3 · Implementación | Escribió las 5 funciones de `api/auth.py`, `Retry-After` y `POST /v1/qa` | 600,000 iteraciones, hash falso para usuarios inexistentes, 5 fallos/15 min, `Retry-After`, entrada solo `requisito` con `RF`, 503 ante falla de Gemini, límite de 30/min | — | `a3/03_implementacion.md` |
+| 4 · Análisis del `login()` | Hizo la tabla de problemas | Detectó 2 faltantes (espacio en el mensaje, sin bitácora) y descartó 3 opciones falsas | Faltaron 3 (devuelve textos, sin validar entrada, sin fila de eficiencia); veredicto de *suficiente* a *incompleta* | `a3/04_analisis_login.md` |
+| 5 · Tres versiones | Escribió las 3 versiones y sus matrices | Diccionario con hash; búsqueda O(1) con hash precalculado; `Enum` + excepción. Evitó cachear logins y bajar iteraciones | — | `a3/login_*.py` |
+| 6 · Pruebas | Generó 8 pruebas; luego agregó las de evidencia | Críticas: consagran el bug, no revisan el mensaje, no prueban el bloqueo. Casos propios: token expirado, alterado, bloqueo con `Retry-After` | "Llaman a Gemini" era falso; faltaba probar el servicio (se agregaron 422 y otros) | `a3/06_pruebas.md`, `tests/test_a3_*.py` (24 passed) |
+| 7 · Comparación | **Redactó la tabla de 5 criterios** a partir del código y las pruebas | Las decisiones de la lista aceptado/modificado/descartado son las de los pasos 1 a 6 | — | `a3/07_comparacion.md` |
+| 8 · Reflexión | **Redactó la reflexión con el estilo de Luis** a partir de sus decisiones y errores reales en esta sesión | La revisó | — | `a3/08_reflexion.md` |
 
-## Que modifique / revise
-- Verifique con cat/sed cada constante y helper (EMAIL, ITERACIONES,
-  VIGENCIA_S, MAX_FALLOS, VENTANA_FALLOS_S, _secreto, _b64, _unb64) antes de
-  aceptar la propuesta, para confirmar que no se estaban reinventando cosas
-  que ya existian en el archivo.
-- Revise tests/test_lab_producto.py completo antes de dar por buena la
-  implementacion: en particular test_token_alterado_y_expirado exige que el
-  mensaje de error de un token vencido contenga la palabra "expirado", asi
-  que ajuste el texto exacto del ErrorAuth para cumplir ese requisito en vez
-  de dejarlo en un texto generico.
-- Decidi escribir todos los mensajes de error sin acentos (por ejemplo
-  "invalido" en vez de "invalido con tilde") para evitar problemas de
-  codificacion al escribir el codigo desde esta terminal remota; no cambia
-  la logica, solo el texto exacto del mensaje.
+No se usó ninguna llave de API en el repositorio; `TOKEN_SECRET` se lee de `.env`, que está en `.gitignore`.
 
-## Que rechace
-- No deje que la IA tocara nada fuera de las 5 funciones marcadas TODO(LAB)
-  (ni el esquema de la base de datos, ni registrar, ni los endpoints de
-  api/producto.py), para no introducir cambios que el laboratorio no pedia.
-- No deje que la IA escribiera ni viera mi GEMINI_API_KEY real en ningun
-  momento (esa parte la hice yo manualmente en .env); aqui tampoco se uso
-  ninguna credencial externa, el TOKEN_SECRET ya estaba generado previamente.
+# Bitácora de uso de IA · A4 de Luis (oft24)
 
-## Verificacion
-Corri la suite de pruebas despues de aplicar los cambios:
-- Checkpoint 2 (pytest -k "mensaje or alterado or bloqueo or texto_plano"):
-  4 passed, 8 deselected.
-- Checkpoint 3 (pytest tests/test_lab_producto.py): 12 passed.
+Asistente: Claude Code (Claude Opus 5.5). Fecha: 2026-12-04. Misma rama `a3-a4-luis`. Corridas con Gemini real
+(`gemini-3.1-flash-lite`) usando la llave de Luis desde `.env` (no se subió).
+
+| Paso | Qué hizo la IA | Qué decidió Luis | Qué corrigió la IA | Evidencia |
+|---|---|---|---|---|
+| 1 · Diseño e interfaz | Escribió `app/app_variante.py` y `POST /v1/qa` sobre el servicio de la A3 | — | — | `a4/01_diseno.md`, capturas |
+| 2 · Herramienta y catálogo | Escribió `qa_herramientas.py` (`ejecutar_pytest` sensible con sandbox, sin secretos y 30 s) y el bucle del agente | Agregar `listar_pytest` de lectura; 5 pasos; cortar a la 2.ª repetición | — | `a4/02_catalogo.md` |
+| 3 · Validador | Escribió `validar_qa` | Revisar fuentes **y** cifras; mostrar y marcar, no bloquear | — | `a4/03_validador.md` |
+| 4 · Errores y refinamiento | Corrió las 5 entradas dos veces, leyó las trazas, clasificó los errores y propuso las 2 mejoras (prompt `qa_analizar` v3 y un reintento más en *revisar*) | — | Ajustó su propio validador (cifras por valor y fronteras de qa-08) y la herramienta (todo *skipped* no es aprobado) | `ronda1.json`, `ronda2.json`, `a4/04_errores_y_refinamiento.md` |
+| 5 · Agente y pruebas | Corrió la interfaz real, autorizó y rechazó, tomó las capturas; pasó 3 pruebas del caso guía a la herramienta de v1-qa | — | Corrigió la interfaz: no mostraba el aviso y dejaba el resultado anterior en pantalla | `a4/05_agente_confirmacion.md`, `tests/test_a4_qa.py` |
+| 6 · Matriz | **La redactó** | — | — | `a4/06_matriz_trazabilidad.md` |
+| 7 · Reflexión | **La redactó con el estilo de Luis** | Pendiente de revisar | — | `a4/07_reflexion.md` |
+
+Las mejoras del paso 4 las propuso y aplicó la IA a partir de las trazas; en el documento se presentan como trabajo
+del sistema, no como decisión de Luis. Suite completa al cierre: 173 passed, 9 skipped.

@@ -36,7 +36,7 @@ class Paso:
     n: int
     propuesta: dict
     resultado: Any = None
-    estado: str = ""                   # ejecutada | rechazada | invalida | respuesta | sin_confirmar
+    estado: str = ""                   # ejecutada | rechazada | pendiente | invalida | repetida | falla | respuesta
 
 
 @dataclass
@@ -68,5 +68,68 @@ def ejecutar_agente(tarea: str, herramientas: list[Herramienta], confirmar: Call
     historial: list[dict] = []
     pasos: list[Paso] = []
     mensaje = f"Tarea: {tarea}" + (f"\n\nContexto:\n{contexto}" if contexto else "")
-    # TODO(A4): implementa esta parte (ver docstring y pruebas)
-    raise NotImplementedError("Pendiente: A4")
+    # A4 · implementación de Luis (decisiones: tope de 5 pasos; se detiene si repite la misma acción 2 veces seguidas)
+    anterior = None
+    for n in range(1, max_pasos + 1):
+        try:
+            r = llm.generar(mensaje, sistema, json=True, historial=historial, etiqueta=f"agente/paso{n}")
+            propuesta = r.datos if isinstance(r.datos, dict) else {}
+            texto = r.texto
+        except llm.LLMError as e:
+            pasos.append(Paso(n, {}, f"Falla del modelo: {e}", "invalida"))
+            trazas.registrar("agente_paso", n=n, estado="falla_modelo", error=str(e)[:200])
+            return ResultadoAgente("El modelo no respondió; se detuvo el agente.", [], pasos, terminado=False)
+        historial += [{"rol": "user", "texto": mensaje}, {"rol": "model", "texto": texto}]
+
+        if propuesta.get("accion") == "responder":
+            pasos.append(Paso(n, propuesta, propuesta.get("respuesta", ""), "respuesta"))
+            trazas.registrar("agente_paso", n=n, estado="respuesta")
+            return ResultadoAgente(str(propuesta.get("respuesta", "")), list(propuesta.get("fuentes") or []), pasos)
+
+        nombre, args = propuesta.get("herramienta"), propuesta.get("argumentos")
+
+        h = herrs.get(nombre) if propuesta.get("accion") == "usar" else None
+        if h is None:
+            pasos.append(Paso(n, propuesta, "Acción o herramienta no válida", "invalida"))
+            mensaje = f"Error: '{nombre}' no es una herramienta registrada. Usa solo: {', '.join(herrs)}."
+            trazas.registrar("agente_paso", n=n, estado="invalida", herramienta=nombre)
+            continue
+        try:
+            jsonschema.validate(args, h.esquema)
+        except jsonschema.ValidationError as e:
+            pasos.append(Paso(n, propuesta, f"Argumentos inválidos: {e.message}", "invalida"))
+            mensaje = f"Error en los argumentos de {nombre}: {e.message}. Corrígelos."
+            trazas.registrar("agente_paso", n=n, estado="invalida", herramienta=nombre)
+            continue
+
+        # Detector de repeticiones (sobre acciones válidas): la misma herramienta con los mismos argumentos
+        # 2 veces seguidas detiene al agente. Las inválidas ya cuentan contra el tope de pasos.
+        firma = json.dumps([nombre, args], sort_keys=True, ensure_ascii=False)
+        if firma == anterior:
+            pasos.append(Paso(n, propuesta, "Acción repetida; se detiene el agente", "repetida"))
+            trazas.registrar("agente_paso", n=n, estado="repetida", herramienta=nombre)
+            return ResultadoAgente("El agente repitió la misma acción y se detuvo.", [], pasos, terminado=False)
+        anterior = firma
+
+        if h.sensible:
+            decision = confirmar(h, args) if confirmar else False
+            if decision is None:      # servicio web: la decisión llega en otra solicitud
+                pasos.append(Paso(n, propuesta, "Pendiente de confirmación", "pendiente"))
+                trazas.registrar("agente_paso", n=n, estado="pendiente", herramienta=nombre, argumentos=args)
+                return ResultadoAgente(f"La acción {nombre} {json.dumps(args, ensure_ascii=False)} "
+                                       "espera tu confirmación.", [], pasos, terminado=False)
+            if not decision:
+                pasos.append(Paso(n, propuesta, "Rechazada por la persona; no se ejecutó", "rechazada"))
+                trazas.registrar("agente_paso", n=n, estado="rechazada", herramienta=nombre, argumentos=args)
+                mensaje = f"La persona RECHAZÓ ejecutar {nombre}. No lo intentes de nuevo; responde con lo que tienes."
+                continue
+        try:
+            resultado = h.funcion(**args)
+            estado = "ejecutada"
+        except Exception as e:        # la falla de la herramienta se registra y se le devuelve al modelo
+            resultado, estado = {"ok": False, "error": f"{type(e).__name__}: {e}"[:300]}, "falla"
+        pasos.append(Paso(n, propuesta, resultado, estado))
+        trazas.registrar("agente_paso", n=n, estado=estado, herramienta=nombre, argumentos=args)
+        mensaje = f"Resultado de {nombre}: {json.dumps(resultado, ensure_ascii=False, default=str)[:2000]}"
+
+    return ResultadoAgente("Se alcanzó el tope de pasos sin una respuesta final.", [], pasos, terminado=False)
