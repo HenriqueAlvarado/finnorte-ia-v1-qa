@@ -40,6 +40,9 @@ def llamar(metodo: str, ruta: str, **kw) -> tuple[int, dict]:
     try:
         r = requests.request(metodo, f"{API}{ruta}", headers=h, timeout=90, **kw)
         return r.status_code, (r.json() if r.content else {})
+    except requests.Timeout:
+        return 0, {"title": "El servicio tardó demasiado", "detail": "La solicitud pasó de 90 s sin respuesta. "
+                   "Puede que el proveedor del modelo esté lento o caído; intenta de nuevo en un minuto."}
     except requests.RequestException as e:
         return 0, {"title": "Servicio no disponible", "detail": f"¿Está corriendo uvicorn en {API}? ({type(e).__name__})"}
 
@@ -51,7 +54,9 @@ def mostrar_error(status: int, cuerpo: dict):
     elif status == 429:
         st.warning(f"{cuerpo.get('detail', 'Demasiadas solicitudes')}. Espera un minuto.")
     elif status == 503:
-        st.error("El modelo (Gemini) no respondió a tiempo. Intenta de nuevo en unos segundos.")
+        # Plan B (ensayo de caída): el servicio explica qué pasó, qué no se hizo y qué sigue funcionando.
+        st.error(f"⚠️ {cuerpo.get('title', 'El modelo no está disponible por ahora')}")
+        st.info(cuerpo.get("detail") or "Intenta de nuevo en un minuto.")
     else:
         st.error(f"{cuerpo.get('title', 'Error')}: {cuerpo.get('detail', '')}")
     if cuerpo.get("trace_id"):
@@ -76,6 +81,12 @@ def mostrar_validador(v: dict):
 s, salud = llamar("GET", "/salud")
 st.sidebar.markdown(f"**Servicio:** {API}  \n" + (f"**Modelo:** {salud.get('llm')}  \n**Variante:** {salud.get('variante')}"
                                                   if s == 200 else "🔴 sin conexión"))
+plan_b = (salud.get("plan_b") or {}) if s == 200 else {}
+if plan_b.get("en_enfriamiento"):
+    st.sidebar.warning("Proveedor en pausa tras una falla: " + ", ".join(
+        f"{p} ({seg} s)" for p, seg in plan_b["en_enfriamiento"].items()))
+if s == 200:
+    st.sidebar.caption(f"Respaldo del modelo: {', '.join(plan_b.get('respaldo') or []) or 'ninguno'}")
 if not st.session_state.get("token"):
     st.sidebar.subheader("Iniciar sesión")
     email = st.sidebar.text_input("Correo")
@@ -115,6 +126,8 @@ if modo == "Mi variante (v1-qa)":
         if st_ != 200:
             mostrar_error(st_, out)
         else:
+            for aviso in out.get("degradado") or []:
+                st.warning(f"Modo degradado (plan B): {aviso}")
             (st.warning if out.get("abstuvo") else st.success)(out.get("respuesta", ""))
             if out.get("fuentes"):
                 with st.expander(f"Fuentes ({len(out['fuentes'])})"):
