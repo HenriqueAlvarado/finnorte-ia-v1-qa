@@ -37,3 +37,5 @@ Asistente: Claude Code (Claude Opus 5.5). Fecha: 2026-12-04. Misma rama `a3-a4-l
 
 Las mejoras del paso 4 las propuso y aplicó la IA a partir de las trazas; en el documento se presentan como trabajo
 del sistema, no como decisión de Luis. Suite completa al cierre: 173 passed, 9 skipped.
+
+Video demo de la A4 (grabado por Luis): https://youtu.be/4sW_4NycNiE

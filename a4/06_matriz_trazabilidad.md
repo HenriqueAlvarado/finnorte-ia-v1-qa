@@ -12,4 +12,6 @@
 | Validador con lógica tradicional en cada respuesta | `qa_herramientas.validar_qa` en `POST /v1/qa` | 7 pruebas del validador | `03_validador.md`, captura 02 |
 | Ejecución real, errores clasificados y 2 mejoras | `prompts/qa_analizar.v3.md`, `variante.py` | Mismas 5 entradas antes y después | `ronda1.json`, `ronda2.json`, `04_errores_y_refinamiento.md` |
 | Registro del uso de IA | `ai_log.md` | — | Sección A4 |
-| Video de 2 minutos | Lo graba Luis | — | Pendiente |
+| Video de 2 minutos | YouTube | — | https://youtu.be/4sW_4NycNiE |
+
+**Demo en video (2 minutos):** https://youtu.be/4sW_4NycNiE
