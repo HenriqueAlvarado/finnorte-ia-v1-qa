@@ -48,20 +48,66 @@ LIMITE_POR_MINUTO = int(os.getenv("API_LIMITE", "30"))
 
 
 # ───────────────────────────── errores problem+json (ing-07) ─────────────────────────────
-def problema(status: int, title: str, detail: str) -> JSONResponse:
-    return JSONResponse(status_code=status, media_type="application/problem+json",
+def problema(status: int, title: str, detail: str, extra: dict | None = None,
+             headers: dict | None = None) -> JSONResponse:
+    return JSONResponse(status_code=status, media_type="application/problem+json", headers=headers,
                         content={"type": f"https://docs.finnorte.mx/errores/{status}", "title": title,
-                                 "status": status, "detail": detail, "trace_id": uuid.uuid4().hex[:12]})
+                                 "status": status, "detail": detail, "trace_id": uuid.uuid4().hex[:12], **(extra or {})})
 
 
 class ErrorHTTP(Exception):
-    def __init__(self, status, title, detail):
+    def __init__(self, status, title, detail, extra: dict | None = None, headers: dict | None = None):
         self.status, self.title, self.detail = status, title, detail
+        self.extra, self.headers = extra, headers
 
 
 @app.exception_handler(ErrorHTTP)
 async def _manejar(_: Request, e: ErrorHTTP):
-    return problema(e.status, e.title, e.detail)
+    return problema(e.status, e.title, e.detail, e.extra, e.headers)
+
+
+# ───────────────────────────── plan B: proveedor del modelo caído ─────────────────────────────
+_CAUSAS = {
+    "credenciales": "el proveedor rechazó la llave de acceso",
+    "red": "no hay conexión con el proveedor",
+    "cuota": "se alcanzó el límite de solicitudes por minuto del proveedor",
+    "cuota_diaria": "se agotó la cuota diaria del proveedor",
+    "proveedor": "el proveedor está saturado o respondió con error",
+}
+
+
+def no_disponible(err: llm.LLMError, accion: str) -> ErrorHTTP:
+    """503 diseñado (Entrega final, ensayo de caída): qué pasó, qué NO pasó, qué sigue funcionando y qué hacer.
+    El texto crudo del proveedor queda solo en bitacora/trazas.jsonl, nunca en la pantalla."""
+    proveedor = err.proveedor or config().llm_proveedor
+    causa = _CAUSAS.get(err.tipo, _CAUSAS["proveedor"])
+    respaldo = llm.respaldos()
+    sobre_respaldo = (f"El respaldo ({', '.join(respaldo)}) tampoco respondió." if respaldo
+                      else "No hay proveedor de respaldo configurado (LLM_RESPALDO).")
+    espera = 60 if err.tipo in ("credenciales", "red", "cuota_diaria") else 20
+    # Reintentar en 60 s no sirve si la cuota es diaria: se renueva a medianoche del Pacífico (ensayo del 2026-12-03)
+    que_hacer = ("La cuota se renueva a medianoche, hora del Pacífico (cerca de las 2:00 en Monterrey): hasta "
+                 "entonces solo funciona con otra llave o con un respaldo." if err.tipo == "cuota_diaria"
+                 else f"Intenta de nuevo en {espera} s; si continúa, avisa al equipo con el trace_id.")
+    detalle = (f"{accion} no se completó porque {causa} ({proveedor}). No se generó nada y no se cobró ninguna llamada. "
+               f"{sobre_respaldo} Tu sesión, los pytest ya generados y las acciones pendientes del agente siguen "
+               f"disponibles. {que_hacer}")
+    return ErrorHTTP(503, "El modelo no está disponible por ahora", detalle,
+                     extra={"causa": err.tipo, "proveedor": proveedor, "respaldo": respaldo or None,
+                            "reintentar_en_s": espera},
+                     headers={"Retry-After": str(espera)})
+
+
+def avisos_degradado(out: dict, usados: list[dict]) -> dict:
+    """Agrega a la respuesta el aviso de modo degradado: respaldo del modelo o recuperación por palabras."""
+    avisos = list(out.get("degradado") or [])
+    respaldo = sorted({f"{u['proveedor']}/{u['modelo']}" for u in usados if u.get("respaldo")})
+    if respaldo:
+        avisos.append(f"respondió el proveedor de respaldo ({', '.join(respaldo)}): el principal falló; "
+                      "la calidad del respaldo no está medida contra el contrato")
+    out["degradado"] = avisos
+    out["proveedores_llm"] = sorted({u["proveedor"] for u in usados})
+    return out
 
 
 @app.exception_handler(RequestValidationError)
@@ -130,7 +176,7 @@ def usuario_actual(cred: HTTPAuthorizationCredentials | None = Depends(_bearer))
 def salud():
     c = config()
     return {"estado": "ok", "llm": f"{c.llm_proveedor}/{c.llm_modelo}", "embeddings": c.emb_proveedor,
-            "variante": variante.VARIANTE, "caso_guia": "BM25 + agente de referencia"}
+            "variante": variante.VARIANTE, "caso_guia": "BM25 + agente de referencia", "plan_b": llm.estado_plan_b()}
 
 
 class Pregunta(BaseModel):
@@ -142,7 +188,7 @@ def preguntar(p: Pregunta, usuario: str = Depends(usuario_actual)):
     try:
         out = caso_guia.responder(p.pregunta)
     except llm.LLMError as e:
-        raise ErrorHTTP(503, "Proveedor del modelo no disponible", str(e)[:200])
+        raise no_disponible(e, "Tu pregunta")
     return {k: out[k] for k in ("respuesta", "fuentes", "abstuvo", "latencia_ms", "costo_usd")}
 
 
@@ -162,7 +208,7 @@ def ejecutar_variante(e: EntradaVariante, usuario: str = Depends(usuario_actual)
     except ValueError as err:
         raise ErrorHTTP(422, "Entrada inválida", str(err)[:200])
     except llm.LLMError as err:
-        raise ErrorHTTP(503, "Proveedor del modelo no disponible", str(err)[:200])
+        raise no_disponible(err, "La solicitud")
     return out
 
 
@@ -198,11 +244,13 @@ def ejecutar_qa(e: EntradaQA, usuario: str = Depends(usuario_actual)):
         cfg["controles"] = e.controles
     cfg = cfg or None
     try:
-        out = variante.sistema({"requisito": e.requisito}, config=cfg)
+        with llm.registro_proveedores() as usados:
+            out = variante.sistema({"requisito": e.requisito}, config=cfg)
     except ValueError as err:
         raise ErrorHTTP(422, "Entrada inválida", str(err)[:200])
     except llm.LLMError as err:
-        raise ErrorHTTP(503, "Proveedor del modelo no disponible", str(err)[:200])
+        raise no_disponible(err, "La generación de casos de prueba")
+    avisos_degradado(out, usados)
     # A4: si el flujo llegó a generar un pytest, lo dejo en el sandbox para que el agente
     # pueda correrlo después con mi herramienta ejecutar_pytest (ver qa_herramientas.py).
     etapa_pytest = (out.get("artefacto") or {}).get("pytest") or {}
@@ -223,7 +271,7 @@ def agente(t: Tarea, usuario: str = Depends(usuario_actual)):
                                        ejecutor=herramientas.ejecutar_agente,
                                        validador=qa_herramientas.validar_plan_v1qa)
     except llm.LLMError as e:
-        raise ErrorHTTP(503, "Proveedor del modelo no disponible", str(e)[:200])
+        raise no_disponible(e, "La tarea del agente")
 
 
 @app.post("/v1/agente/confirmar/{id_}")

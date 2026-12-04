@@ -1,0 +1,190 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <!-- Fuente editable de docs/arquitectura.png. Regenerar: ver ARQUITECTURA_Y_COSTO.md, «Cómo se generó». -->
+  <defs>
+    <marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3b4252"/>
+    </marker>
+    <marker id="fb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#b45309"/>
+    </marker>
+    <style>
+      .det { fill:#eef4fb; stroke:#3b6ea8; stroke-width:2; }
+      .gen { fill:#f3edfb; stroke:#7c4dbf; stroke-width:2; }
+      .planb { fill:#fff7ed; stroke:#b45309; stroke-width:2; stroke-dasharray:7 5; }
+      .cont { fill:#fbfbfc; stroke:#9aa3b2; stroke-width:1.5; stroke-dasharray:4 4; }
+      .t { font-size:17px; font-weight:700; fill:#1f2937; }
+      .s { font-size:13.5px; fill:#374151; }
+      .c { font-size:12.5px; fill:#6b7280; font-family:Consolas, monospace; }
+      .lbl { font-size:12.5px; fill:#3b4252; font-weight:600; }
+      .lblb { font-size:12.5px; fill:#b45309; font-weight:600; }
+      .a { stroke:#3b4252; stroke-width:2; fill:none; marker-end:url(#f); }
+      .ab { stroke:#b45309; stroke-width:2; fill:none; stroke-dasharray:6 4; marker-end:url(#fb); }
+      .pii { fill:#fde68a; stroke:#b45309; stroke-width:1.2; }
+      .piit { font-size:11px; font-weight:700; fill:#92400e; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="1000" fill="#ffffff"/>
+  <text x="40" y="48" font-size="26" font-weight="800" fill="#111827">FinNorte IA · v1-qa — Arquitectura de componentes</text>
+  <text x="40" y="74" class="s">Requisito funcional (RFxx) → casos de prueba Gherkin + revisión contra qa-08 + archivo pytest · Equipo 1 · Entrega final</text>
+
+  <!-- Leyenda -->
+  <rect x="1090" y="28" width="22" height="16" class="det"/><text x="1120" y="41" class="s">lógica determinista</text>
+  <rect x="1260" y="28" width="22" height="16" class="gen"/><text x="1290" y="41" class="s">generativo (modelo)</text>
+  <rect x="1090" y="54" width="22" height="16" class="planb"/><text x="1120" y="67" class="s">plan B</text>
+  <rect x="1260" y="54" width="34" height="16" rx="8" class="pii"/><text x="1265" y="66" class="piit">PII</text><text x="1302" y="67" class="s">se enmascara o filtra aquí</text>
+
+  <!-- Fila superior -->
+  <rect x="40" y="120" width="150" height="80" rx="10" class="det"/>
+  <text x="115" y="155" text-anchor="middle" class="t">Persona</text>
+  <text x="115" y="177" text-anchor="middle" class="s">QA / analista</text>
+
+  <rect x="240" y="100" width="270" height="120" rx="10" class="det"/>
+  <text x="256" y="128" class="t">Interfaz · Streamlit</text>
+  <text x="256" y="148" class="c">app/app_variante.py</text>
+  <text x="256" y="172" class="s">login · requisito · fuentes · validador</text>
+  <text x="256" y="192" class="s">Autorizar / Rechazar acción del agente</text>
+  <text x="256" y="212" class="s">aviso de modo degradado y 503 útil</text>
+
+  <rect x="560" y="100" width="340" height="120" rx="10" class="det"/>
+  <text x="576" y="128" class="t">Servicio · FastAPI</text>
+  <text x="576" y="148" class="c">api/producto.py · api/auth.py</text>
+  <text x="576" y="172" class="s">token Bearer (15 min) · 30 solicitudes/min</text>
+  <text x="576" y="192" class="s">errores problem+json · /salud con plan B</text>
+  <text x="576" y="212" class="s">503 con causa y Retry-After si cae el modelo</text>
+
+  <rect x="960" y="100" width="280" height="120" rx="10" class="gen"/>
+  <text x="976" y="128" class="t">Agente</text>
+  <text x="976" y="148" class="c">agente_servicio.py</text>
+  <text x="976" y="172" class="s">el modelo propone una acción</text>
+  <text x="976" y="192" class="s">sensible → queda PENDIENTE (10 min)</text>
+  <text x="976" y="212" class="s">validar_plan_v1qa antes de ofrecerla</text>
+
+  <rect x="1300" y="100" width="260" height="120" rx="10" class="det"/>
+  <text x="1316" y="128" class="t">Herramienta</text>
+  <text x="1316" y="148" class="c">qa_herramientas.ejecutar_pytest</text>
+  <text x="1316" y="172" class="s">sandbox · tope 30 s</text>
+  <text x="1316" y="192" class="s">solo test_rfNN.py ya generado</text>
+  <text x="1316" y="212" class="s">si truena: resultado ok=false</text>
+
+  <path d="M190,160 L236,160" class="a"/>
+  <path d="M510,160 L556,160" class="a"/>
+  <text x="514" y="150" class="lbl">HTTP</text>
+  <path d="M900,160 L956,160" class="a"/>
+  <text x="905" y="150" class="lbl">agente</text>
+  <path d="M1240,160 L1296,160" class="a"/>
+  <text x="1243" y="150" class="lbl">autoriza</text>
+
+  <!-- Motor -->
+  <rect x="240" y="270" width="1000" height="390" rx="14" class="cont"/>
+  <text x="258" y="296" class="t">Motor · variante.sistema()</text>
+  <text x="490" y="296" class="c">src/finnorte/variante.py</text>
+  <path d="M730,220 L730,266" class="a"/>
+  <text x="738" y="250" class="lbl">POST /v1/qa</text>
+
+  <rect x="270" y="320" width="270" height="140" rx="10" class="det"/>
+  <text x="286" y="346" class="t">Recuperación (Mini-RAG)</text>
+  <text x="286" y="366" class="c">retrieval.py · corpus/v1-qa</text>
+  <text x="286" y="390" class="s">embeddings Gemini, k=4</text>
+  <text x="286" y="410" class="s">abstención si similitud &lt; 0.653</text>
+  <rect x="280" y="422" width="250" height="30" rx="6" class="planb"/>
+  <text x="290" y="442" class="s">plan B: BM25, abstención &lt; 7.5</text>
+
+  <rect x="270" y="480" width="270" height="160" rx="10" class="det"/>
+  <text x="286" y="506" class="t">Controles de entrada</text>
+  <text x="286" y="526" class="c">controles.py · pii.py</text>
+  <text x="286" y="550" class="s">fuera documentos confidenciales</text>
+  <text x="286" y="570" class="s">guía qa-08 siempre en contexto</text>
+  <text x="286" y="590" class="s">contexto como [doc:ID] para citar</text>
+  <rect x="286" y="604" width="236" height="22" rx="11" class="pii"/>
+  <text x="296" y="620" class="piit">PII del contexto enmascarada (#35)</text>
+  <rect x="448" y="376" width="84" height="20" rx="10" class="pii"/>
+  <text x="457" y="391" class="piit">PII en log</text>
+
+  <rect x="580" y="320" width="350" height="320" rx="10" class="det"/>
+  <text x="596" y="346" class="t">Flujo de 4 etapas</text>
+  <text x="596" y="366" class="c">pipeline.py · prompts/ · esquemas</text>
+  <rect x="600" y="380" width="310" height="54" rx="8" class="gen"/>
+  <text x="614" y="403" class="t" font-size="15">1 · analizar</text><text x="614" y="423" class="s">reglas, fronteras, ambigüedades</text>
+  <rect x="600" y="442" width="310" height="54" rx="8" class="gen"/>
+  <text x="614" y="465" class="t" font-size="15">2 · casos</text><text x="614" y="485" class="s">Gherkin con regla y fuente qa-xx</text>
+  <rect x="600" y="504" width="310" height="54" rx="8" class="gen"/>
+  <text x="614" y="527" class="t" font-size="15">3 · revisar</text><text x="614" y="547" class="s">autocrítica contra qa-08</text>
+  <rect x="600" y="566" width="310" height="54" rx="8" class="gen"/>
+  <text x="614" y="589" class="t" font-size="15">4 · pytest</text><text x="614" y="609" class="s">archivo test_rfNN.py</text>
+  <text x="862" y="403" class="c" text-anchor="end">validar=</text>
+  <text x="862" y="465" class="c" text-anchor="end">validar=</text>
+  <text x="862" y="527" class="c" text-anchor="end">validar=</text>
+  <text x="862" y="589" class="c" text-anchor="end">compila</text>
+
+  <rect x="970" y="320" width="250" height="320" rx="10" class="det"/>
+  <text x="986" y="346" class="t">Controles de salida</text>
+  <text x="986" y="366" class="c">controles.py · validador_v1qa.py</text>
+  <text x="986" y="392" class="s">citas verificadas contra lo</text>
+  <text x="986" y="410" class="s">recuperado (si no: abstención)</text>
+  <text x="986" y="436" class="s">datos de qa-10 prohibidos</text>
+  <text x="986" y="462" class="s">validador de lógica tradicional</text>
+  <text x="986" y="480" class="s">en cada respuesta</text>
+  <text x="986" y="506" class="s">etapa inválida → no se muestra</text>
+  <rect x="986" y="590" width="200" height="22" rx="11" class="pii"/>
+  <text x="996" y="606" class="piit">sanear_salida: PII y enlaces</text>
+
+  <path d="M540,390 L576,390" class="a"/>
+  <path d="M540,560 L576,560" class="a"/>
+  <path d="M930,480 L966,480" class="a"/>
+
+  <!-- Modelo -->
+  <rect x="1300" y="320" width="260" height="150" rx="10" class="det"/>
+  <text x="1316" y="346" class="t">Adaptador LLM</text>
+  <text x="1316" y="366" class="c">src/finnorte/llm.py</text>
+  <text x="1316" y="390" class="s">reintentos 2-4-8-16 s · 429 espera</text>
+  <text x="1316" y="410" class="s">tipo de falla → mensaje útil</text>
+  <text x="1316" y="430" class="s">enfriamiento 60 s si cae</text>
+  <text x="1316" y="450" class="s">LLM_RESPALDO en orden</text>
+
+  <rect x="1300" y="500" width="260" height="66" rx="10" class="gen"/>
+  <text x="1316" y="526" class="t">Gemini 3.1 Flash-Lite</text>
+  <text x="1316" y="548" class="s">principal · US$0.25 / 1.50 por 1M</text>
+
+  <rect x="1300" y="586" width="260" height="66" rx="10" class="planb"/>
+  <text x="1316" y="612" class="t">Groq u Ollama</text>
+  <text x="1316" y="634" class="s">respaldo opcional (LLM_RESPALDO)</text>
+
+  <path d="M1240,400 L1296,400" class="a"/>
+  <text x="1246" y="422" class="lbl">≈4.5</text><text x="1246" y="438" class="lbl">llamadas</text>
+  <path d="M1200,220 L1360,316" class="a"/>
+  <path d="M1430,470 L1430,496" class="a"/>
+  <path d="M1556,440 C1590,500 1590,560 1562,600" class="ab"/>
+  <text x="1316" y="676" class="lblb">↑ solo si el principal falla</text>
+
+  <!-- Fila inferior -->
+  <rect x="240" y="720" width="340" height="132" rx="10" class="det"/>
+  <text x="256" y="748" class="t">Bitácora</text>
+  <text x="256" y="768" class="c">bitacora/trazas.jsonl (no se sube)</text>
+  <text x="256" y="792" class="s">búsquedas, llamadas, etapas, costo,</text>
+  <text x="256" y="812" class="s">acciones del agente y eventos plan_b</text>
+  <rect x="256" y="822" width="132" height="20" rx="10" class="pii"/>
+  <text x="264" y="837" class="piit">consulta enmascarada</text>
+
+  <rect x="620" y="720" width="310" height="132" rx="10" class="det"/>
+  <text x="636" y="748" class="t">Evaluación</text>
+  <text x="636" y="768" class="c">python -m finnorte evaluar</text>
+  <text x="636" y="792" class="s">evals/v1-qa.jsonl (23 casos) × 5</text>
+  <text x="636" y="812" class="s">contra contrato_calidad.yaml</text>
+
+  <rect x="970" y="720" width="270" height="132" rx="10" class="det"/>
+  <text x="986" y="748" class="t">CI · GitHub Actions</text>
+  <text x="986" y="768" class="c">.github/workflows/ci.yml</text>
+  <text x="986" y="792" class="s">pytest sin red (proveedor fake)</text>
+  <text x="986" y="812" class="s">contrato con el modelo real</text>
+
+  <path d="M410,660 L410,716" class="a"/>
+  <text x="418" y="694" class="lbl">trazas</text>
+  <path d="M775,716 L775,664" class="a"/>
+  <text x="783" y="694" class="lbl">sistema()</text>
+  <path d="M966,780 L934,780" class="a"/>
+
+  <text x="40" y="900" class="s">Generativo: las 4 etapas del flujo y el plan del agente. Todo lo demás es código determinista con pruebas (pytest -q).</text>
+  <text x="40" y="922" class="s">La persona solo ve una salida que pasó el esquema, el validar= de cada etapa, la verificación de citas y el saneo. Ninguna acción con efecto corre sin su autorización.</text>
+  <text x="40" y="944" class="s">Detalle de secuencia, flujo de datos, plan B, riesgos, costo y proveedor: ARQUITECTURA_Y_COSTO.md.</text>
+</svg>

@@ -44,3 +44,21 @@ def test_calcular_metricas_al_juntar_corridas_es_igual_que_una_sola():
     combinadas = evaluacion.calcular_metricas(corrida1 + corrida2, casos=len(casos), errores_sistema=0)
     assert combinadas == juntas["metricas"]
     assert combinadas["consistencia"] < 1        # el doble sí produjo casos inconsistentes
+
+
+def test_bootstrap_diferencia_por_caso_agrupa_repeticiones():
+    detalle_a = [{"id": "c1", "acierto": False}] * 5 + [{"id": "c2", "acierto": True}] * 5
+    detalle_b = [{"id": "c1", "acierto": True}] * 5 + [{"id": "c2", "acierto": True}] * 5
+    r = evaluacion.bootstrap_diferencia_por_caso(detalle_a, detalle_b, n=500)
+    assert r["diferencia"] == 0.5
+    assert r["ic95"][0] <= r["diferencia"] <= r["ic95"][1]
+
+
+def test_bootstrap_diferencia_por_caso_exige_mismos_casos():
+    detalle_a = [{"id": "c1", "acierto": True}]
+    detalle_b = [{"id": "c2", "acierto": True}]
+    try:
+        evaluacion.bootstrap_diferencia_por_caso(detalle_a, detalle_b, n=10)
+        assert False, "deberia haber lanzado ValueError"
+    except ValueError:
+        pass

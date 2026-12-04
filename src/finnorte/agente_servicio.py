@@ -105,7 +105,12 @@ def resolver(id_: str, usuario: str, aprobar: bool, herramientas: list) -> dict:
         trazas.registrar("agente", estado="rechazada", herramienta=p.herramienta, argumentos=p.argumentos, usuario=usuario)
         return {"estado": "rechazada", "herramienta": p.herramienta, "argumentos": p.argumentos}
     h = {x.nombre: x for x in herramientas}[p.herramienta]
-    resultado = h.funcion(**p.argumentos)                 # exactamente lo que la persona vio y aprobó
+    try:
+        resultado = h.funcion(**p.argumentos)             # exactamente lo que la persona vio y aprobó
+    except Exception as e:                                # plan B de la herramienta: falla visible, no un 500
+        resultado = {"ok": False, "error": f"La herramienta {p.herramienta} falló ({type(e).__name__}); "
+                                           "no se ejecutó nada más. Vuelve a pedirlo al agente o avisa al equipo."}
+        trazas.registrar("plan_b", etapa="herramienta", herramienta=p.herramienta, error=f"{type(e).__name__}: {e}"[:200])
     trazas.registrar("agente", estado="confirmada", herramienta=p.herramienta, argumentos=p.argumentos,
                      usuario=usuario, resultado=resultado)
     return {"estado": "ejecutada", "herramienta": p.herramienta, "argumentos": p.argumentos, "resultado": resultado}

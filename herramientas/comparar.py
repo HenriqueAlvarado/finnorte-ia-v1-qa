@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path.cwd() / "src"))
-from finnorte.evaluacion import bootstrap_diferencia  # noqa: E402
+from finnorte.evaluacion import bootstrap_diferencia_por_caso  # noqa: E402
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("evals", nargs="+"); ap.add_argument("--nombres", nargs="+")
@@ -38,7 +38,7 @@ for i in range(len(datos) - 1):
     if [d["id"] for d in x] != [d["id"] for d in y]:
         print(f"| {nombres[i]} → {nombres[i+1]} | — | — | ⚠️ No comparable: distintos casos o distinto --rep |")
         continue
-    r = bootstrap_diferencia([d["acierto"] for d in x], [d["acierto"] for d in y])
+    r = bootstrap_diferencia_por_caso(x, y)
     lo, hi = r["ic95"]
     ver = "mejoró" if lo > 0 else "empeoró" if hi < 0 else "no se puede afirmar"
     print(f"| {nombres[i]} → {nombres[i+1]} | {r['diferencia']:+.3f} | [{lo:+.3f}, {hi:+.3f}] | {ver} |")
