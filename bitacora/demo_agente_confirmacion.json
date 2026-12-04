@@ -1,0 +1,156 @@
+{
+  "1_login": {
+    "status": 200
+  },
+  "2_agente_bloqueo_archivo_inexistente": {
+    "status": 200,
+    "respuesta": {
+      "respuesta": "La ejecución del archivo test_rf08.py se encuentra pendiente de autorización humana. Por favor, confirma la ejecución para proceder.",
+      "fuentes": [],
+      "terminado": true,
+      "pasos": [
+        {
+          "n": 1,
+          "accion": "usar",
+          "herramienta": "ejecutar_pytest",
+          "argumentos": {
+            "archivo": "test_rf08.py"
+          },
+          "estado": "pendiente",
+          "resultado": null
+        },
+        {
+          "n": 2,
+          "accion": "responder",
+          "herramienta": null,
+          "argumentos": null,
+          "estado": "respuesta",
+          "resultado": null
+        }
+      ],
+      "validador": {
+        "ok": false,
+        "hallazgos": [
+          "ejecutar_pytest('test_rf08.py') no corresponde a ningún pytest ya generado en el sandbox"
+        ]
+      },
+      "pendientes": []
+    }
+  },
+  "3_qa_genera_pytest_en_sandbox": {
+    "status": 200,
+    "archivo_generado": "test_rf08.py",
+    "abstuvo": false
+  },
+  "4_agente_propone_pendiente": {
+    "status": 200,
+    "respuesta": {
+      "respuesta": "La ejecución del archivo test_rf08.py se encuentra pendiente de autorización humana. Por favor, confirma la ejecución para proceder.",
+      "fuentes": [],
+      "terminado": true,
+      "pasos": [
+        {
+          "n": 1,
+          "accion": "usar",
+          "herramienta": "ejecutar_pytest",
+          "argumentos": {
+            "archivo": "test_rf08.py"
+          },
+          "estado": "pendiente",
+          "resultado": null
+        },
+        {
+          "n": 2,
+          "accion": "responder",
+          "herramienta": null,
+          "argumentos": null,
+          "estado": "respuesta",
+          "resultado": null
+        }
+      ],
+      "validador": {
+        "ok": true,
+        "hallazgos": []
+      },
+      "pendientes": [
+        {
+          "id": "70b21d46f650",
+          "herramienta": "ejecutar_pytest",
+          "argumentos": {
+            "archivo": "test_rf08.py"
+          },
+          "mensaje": "¿Autorizas ejecutar_pytest con estos datos exactos? {'archivo': 'test_rf08.py'}",
+          "expira_en_s": 600
+        }
+      ]
+    }
+  },
+  "5_confirmar_rechazada": {
+    "status": 200,
+    "respuesta": {
+      "estado": "rechazada",
+      "herramienta": "ejecutar_pytest",
+      "argumentos": {
+        "archivo": "test_rf08.py"
+      }
+    }
+  },
+  "6_agente_propone_pendiente_otra_vez": {
+    "status": 200,
+    "respuesta": {
+      "respuesta": "La ejecución de la herramienta 'ejecutar_pytest' para el archivo 'test_rf08.py' se encuentra pendiente de autorización humana. Por favor, confirma la ejecución para proceder.",
+      "fuentes": [],
+      "terminado": true,
+      "pasos": [
+        {
+          "n": 1,
+          "accion": "usar",
+          "herramienta": "ejecutar_pytest",
+          "argumentos": {
+            "archivo": "test_rf08.py"
+          },
+          "estado": "pendiente",
+          "resultado": null
+        },
+        {
+          "n": 2,
+          "accion": "responder",
+          "herramienta": null,
+          "argumentos": null,
+          "estado": "respuesta",
+          "resultado": null
+        }
+      ],
+      "validador": {
+        "ok": true,
+        "hallazgos": []
+      },
+      "pendientes": [
+        {
+          "id": "fd2031efa107",
+          "herramienta": "ejecutar_pytest",
+          "argumentos": {
+            "archivo": "test_rf08.py"
+          },
+          "mensaje": "¿Autorizas ejecutar_pytest con estos datos exactos? {'archivo': 'test_rf08.py'}",
+          "expira_en_s": 600
+        }
+      ]
+    }
+  },
+  "7_confirmar_autorizada_ejecutada": {
+    "status": 200,
+    "respuesta": {
+      "estado": "ejecutada",
+      "herramienta": "ejecutar_pytest",
+      "argumentos": {
+        "archivo": "test_rf08.py"
+      },
+      "resultado": {
+        "ok": true,
+        "codigo_salida": 0,
+        "salida": "ssssssssss                                                               [100%]\n10 skipped in 0.03s\n"
+      }
+    }
+  }
+}
